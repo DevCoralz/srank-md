@@ -1,0 +1,129 @@
+#!/usr/bin/env node
+/**
+ * Offline smoke test: boots the store, loads every command and plugin, then
+ * runs a few commands against a fake context. No network, no credentials.
+ */
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+const TMP_DATA = path.join(ROOT, 'data', '.smoke');
+
+process.env.DATA_DIR = TMP_DATA;
+process.env.BOT_NAME = 'SRank MD';
+process.env.TELEGRAM_OWNER_IDS = '111';
+process.env.WHATSAPP_OWNER_NUMBERS = '2348000000000';
+
+await fs.rm(TMP_DATA, { recursive: true, force: true });
+
+const { store } = await import('../src/core/store.js');
+const { dispatcher } = await import('../src/handlers/dispatcher.js');
+const { plugins } = await import('../src/core/plugins.js');
+
+await store.init();
+const registry = await dispatcher.load();
+await plugins.load();
+
+assert.equal(registry.whatsapp.length > 0, true, 'no WhatsApp commands loaded');
+assert.equal(registry.telegram.length > 0, true, 'no Telegram commands loaded');
+
+const replies = [];
+const whatsappCtx = {
+  platform: 'whatsapp',
+  sessionId: '2348000000000',
+  chatId: '2348000000000@s.whatsapp.net',
+  userId: '2348000000000',
+  senderName: 'Smoke',
+  isGroup: false,
+  isSelf: true,
+  isOwner: true,
+  prefix: '.',
+  text: '.ping',
+  command: 'ping',
+  args: [],
+  settings: { prefix: '.', mode: 'self' },
+  runtime: { startedAt: Date.now() },
+  reply: async (text) => replies.push(String(text)),
+  send: async (text) => replies.push(String(text)),
+};
+
+const okResult = await dispatcher.execute('whatsapp', whatsappCtx);
+assert.equal(okResult, 'ok', `ping returned ${okResult}`);
+assert.equal(replies.length >= 1, true, 'ping produced no reply');
+assert.match(replies.join('\n'), /Pong/i);
+
+// Unknown command must not throw.
+whatsappCtx.command = 'definitely-not-a-command';
+assert.equal(await dispatcher.execute('whatsapp', whatsappCtx), 'not_found');
+
+// Owner-only command is refused for a stranger.
+whatsappCtx.command = 'stats';
+whatsappCtx.isOwner = false;
+replies.length = 0;
+assert.equal(await dispatcher.execute('whatsapp', whatsappCtx), 'forbidden');
+
+// Menu renders and lists the command names.
+whatsappCtx.command = 'menu';
+whatsappCtx.isOwner = true;
+replies.length = 0;
+assert.equal(await dispatcher.execute('whatsapp', whatsappCtx), 'ok');
+assert.match(replies.join('\n'), /\.menu/);
+assert.match(replies.join('\n'), /\.prefix/);
+
+// Telegram side: connect without arguments prints instructions.
+const telegramReplies = [];
+const telegramCtx = {
+  platform: 'telegram',
+  sessionId: null,
+  chatId: 111,
+  userId: 111,
+  senderName: 'Smoke',
+  isGroup: false,
+  isSelf: true,
+  isOwner: true,
+  prefix: '/',
+  text: '/connect',
+  command: 'connect',
+  args: [],
+  settings: { prefix: '/', mode: 'self' },
+  reply: async (text) => telegramReplies.push(String(text)),
+  send: async (text) => telegramReplies.push(String(text)),
+};
+assert.equal(await dispatcher.execute('telegram', telegramCtx), 'ok');
+assert.match(telegramReplies.join('\n'), /Pair a WhatsApp number/);
+
+// Telegram ownership: a stranger is refused, the configured owner is served.
+const { handleTelegramMessage } = await import('../src/handlers/telegramHandler.js');
+const sent = [];
+const fakeBot = {
+  sendMessage: async (chatId, text) => sent.push({ chatId, text }),
+  answerCallbackQuery: async () => {},
+};
+const fakeMessage = (id, text) => ({
+  from: { id, first_name: 'Smoke' },
+  chat: { id, type: 'private' },
+  message_id: 1,
+  text,
+});
+
+await handleTelegramMessage(fakeBot, fakeMessage(222, '/stats'));
+assert.equal(sent.length, 1, 'stranger should get exactly one notice');
+assert.match(sent[0].text, /private bot/i);
+
+sent.length = 0;
+await handleTelegramMessage(fakeBot, fakeMessage(111, '/ping'));
+assert.ok(sent.some((m) => /online/i.test(m.text)), 'owner command did not run');
+
+console.log(
+  [
+    `✓ ${registry.whatsapp.length} WhatsApp command(s), ${registry.telegram.length} Telegram command(s)`,
+    `✓ plugins loaded: ${plugins.plugins.length}`,
+    '✓ ping, unknown-command, owner gate, menu and /connect behave',
+    '✓ strangers are refused, the configured owner is served',
+  ].join('\n'),
+);
+
+await store.close();
+await fs.rm(TMP_DATA, { recursive: true, force: true });
