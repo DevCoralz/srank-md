@@ -1,5 +1,5 @@
-import fs from 'node:fs';
 import { config } from '../../config/index.js';
+import { menuImageBuffer } from '../../services/menuImage.js';
 import { quote, tinyCaps } from '../../utils/tinycaps.js';
 
 const KEYBOARD = {
@@ -25,16 +25,18 @@ export default {
         [
           `👑 ${tinyCaps('owner')} : ${ctx.isOwner ? tinyCaps('you') : tinyCaps(config.ownerName)}`,
           `📱 ${tinyCaps('platform')} : Telegram`,
-          `🔗 ${tinyCaps('link whatsapp')} : /connect &lt;number&gt;`,
+          `🔗 ${tinyCaps('link whatsapp')} : /connect <number>`,
         ].join('\n'),
       ),
       '',
       `<i>${tinyCaps('this is a private bot')}</i>`,
     ].join('\n');
 
-    if (ctx.bot?.sendPhoto && fs.existsSync(config.menuImage)) {
+    const image = ctx.bot?.sendPhoto ? await menuImageBuffer() : null;
+
+    if (image) {
       try {
-        await ctx.bot.sendPhoto(ctx.chatId, config.menuImage, {
+        await ctx.bot.sendPhoto(ctx.chatId, image, {
           caption: html,
           parse_mode: 'HTML',
           reply_markup: KEYBOARD,

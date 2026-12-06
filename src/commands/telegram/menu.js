@@ -1,6 +1,5 @@
-import fs from 'node:fs';
-import { config } from '../../config/index.js';
 import { categoryHtml, menuHtml, menuKeyboard } from '../../services/menu.js';
+import { menuImageBuffer } from '../../services/menuImage.js';
 
 export default {
   name: 'menu',
@@ -21,10 +20,11 @@ export default {
     }
 
     const html = menuHtml(ctx);
+    const image = ctx.bot?.sendPhoto ? await menuImageBuffer() : null;
 
-    if (ctx.bot?.sendPhoto && fs.existsSync(config.menuImage)) {
+    if (image) {
       try {
-        await ctx.bot.sendPhoto(ctx.chatId, config.menuImage, {
+        await ctx.bot.sendPhoto(ctx.chatId, image, {
           caption: html,
           parse_mode: 'HTML',
           reply_markup: markup,
