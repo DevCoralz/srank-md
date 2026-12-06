@@ -19,11 +19,23 @@ class SessionManager {
     for (const entry of entries) {
       if (!entry.isDirectory()) continue;
       const sessionId = entry.name;
+      const sessionPath = path.join(config.sessionsDir, sessionId);
+
+      let creds;
       try {
-        await fs.access(path.join(config.sessionsDir, sessionId, 'creds.json'));
+        creds = JSON.parse(await fs.readFile(path.join(sessionPath, 'creds.json'), 'utf8'));
       } catch {
         continue;
       }
+
+      // A folder from an attempt that never finished linking is useless and
+      // blocks a new pairing code (Baileys sees creds.me and skips the request).
+      if (!creds?.registered) {
+        logger.warn(`Dropping unfinished pairing for ${sessionId}.`, sessionId);
+        await fs.rm(sessionPath, { recursive: true, force: true }).catch(() => {});
+        continue;
+      }
+
       logger.system(`Restoring session ${sessionId}...`);
       await this.create(sessionId).catch((error) =>
         logger.error(`Could not restore ${sessionId}`, error),
