@@ -45,6 +45,7 @@ function headerLines(ctx, platform) {
 
 /** Telegram home menu: photo caption (HTML). */
 export function menuHtml(ctx) {
+  const groups = categoryGroups('telegram', ctx);
   const inner = [
     ...headerLines(ctx, 'telegram'),
     '',
@@ -56,7 +57,7 @@ export function menuHtml(ctx) {
     '',
     quote(box(inner)),
     '',
-    `<i>${tinyCaps('tap a button, or use /menu <category>')}</i>`,
+    `<i>${tinyCaps('tap a button, or use')} /menu ${escapeHtml('<category>')}</i>`,
   ].join('\n');
 }
 
@@ -87,7 +88,7 @@ export function menuText(ctx, category = null) {
     const rows = list.map((cmd) => `${ctx.prefix}${cmd.name} — ${cmd.description || ''}`);
     return [
       `${tinyCaps(config.botName)} · ${tinyCaps(CATEGORIES[key])}`,
-      box(rows.join('\n'), 12, false),
+      box([...rows].join('\n'), 12, false),
     ].join('\n');
   }
 
