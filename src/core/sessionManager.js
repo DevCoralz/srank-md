@@ -33,9 +33,9 @@ class SessionManager {
     logger.system(`Active sessions: ${this.runtimes.size}.`);
   }
 
-  async create(sessionId, { fresh = false } = {}) {
+  async create(sessionId, { fresh = false, reconnect = false } = {}) {
     const current = this.runtimes.get(sessionId);
-    if (current && !fresh && (current.connected || current.sock)) {
+    if (!reconnect && current && !fresh && (current.connected || current.sock)) {
       return { ok: true, already: true, runtime: current };
     }
     if (!this.runtimes.has(sessionId) && this.runtimes.size >= config.maxSessions) {
@@ -103,7 +103,10 @@ class SessionManager {
     const timer = setTimeout(() => {
       this.pendingReconnects.delete(sessionId);
       if (!this.runtimes.has(sessionId)) return;
-      this.create(sessionId).catch((error) =>
+      // `reconnect: true` forces a fresh socket; without it create() would hand
+      // back the dead runtime and the session would never come back (e.g. the
+      // 515 restart WhatsApp sends right after a successful pairing).
+      this.create(sessionId, { reconnect: true }).catch((error) =>
         logger.error(`Reconnect failed for ${sessionId}`, error),
       );
     }, delay);

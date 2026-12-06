@@ -4,6 +4,7 @@ import makeWASocket, {
   Browsers,
   DisconnectReason,
   fetchLatestBaileysVersion,
+  fetchLatestWaWebVersion,
   makeCacheableSignalKeyStore,
   useMultiFileAuthState,
 } from '@whiskeysockets/baileys';
@@ -23,6 +24,28 @@ function statusCodeOf(lastDisconnect) {
 }
 
 /**
+ * The Baileys "latest" helper reads a hard-coded version from master, which is
+ * often behind. A stale WA Web version makes the server accept the pairing code
+ * request but never finish linking (the phone just spins), so prefer the real
+ * web.whatsapp.com revision and fall back to the bundled version.
+ */
+async function resolveVersion() {
+  try {
+    const { version, isLatest } = await fetchLatestWaWebVersion();
+    if (isLatest && version) return version;
+  } catch {
+    /* fall through */
+  }
+  try {
+    const { version } = await fetchLatestBaileysVersion();
+    if (version) return version;
+  } catch {
+    /* fall through */
+  }
+  return undefined;
+}
+
+/**
  * Creates (or re-creates) the WhatsApp socket for a session.
  * Returns the runtime object the session manager tracks.
  */
@@ -33,13 +56,7 @@ export async function createWhatsAppSocket(sessionId, manager, { fresh = false }
   await fs.mkdir(sessionPath, { recursive: true });
 
   const { state, saveCreds } = await useMultiFileAuthState(sessionPath);
-
-  let version;
-  try {
-    ({ version } = await fetchLatestBaileysVersion());
-  } catch {
-    version = undefined;
-  }
+  const version = await resolveVersion();
 
   const sock = makeWASocket({
     version,
@@ -67,15 +84,38 @@ export async function createWhatsAppSocket(sessionId, manager, { fresh = false }
     retries: 0,
   };
 
+  let pairingRequested = false;
+
+  // Safe to call once the socket finished its handshake — i.e. when Baileys
+  // starts emitting QR refs. Calling it earlier sends the request on a socket
+  // that is not ready, so the server never sees it and the phone spins forever.
+  async function requestPairingCode() {
+    if (pairingRequested) return;
+    if (sock.authState.creds.registered) return;
+    if (sock.authState.creds.me) return; // an attempt is already in flight
+    pairingRequested = true;
+
+    try {
+      runtime.pairingCode = await sock.requestPairingCode(sessionId);
+      logger.whatsapp(`Pairing code for ${sessionId}: ${runtime.pairingCode}`, sessionId);
+    } catch (error) {
+      runtime.lastError = error?.message || 'pairing code failed';
+      logger.error('Could not request a pairing code', error, sessionId);
+    }
+  }
+
   sock.ev.on('creds.update', saveCreds);
 
   sock.ev.on('connection.update', (update) => {
-    const { connection, lastDisconnect } = update;
+    const { connection, lastDisconnect, qr } = update;
+
+    if (qr) void requestPairingCode();
 
     if (connection === 'open') {
       runtime.connected = true;
       runtime.retries = 0;
       runtime.lastError = null;
+      runtime.pairingCode = null;
       logger.success(`Linked as ${sock.user?.id?.split(':')[0] || sessionId}`, sessionId);
     }
 
@@ -110,17 +150,9 @@ export async function createWhatsAppSocket(sessionId, manager, { fresh = false }
     }
   });
 
-  // Not registered yet → issue an 8-digit pairing code (no QR).
-  if (!state.creds.registered) {
-    setTimeout(async () => {
-      try {
-        runtime.pairingCode = await sock.requestPairingCode(sessionId);
-        logger.whatsapp(`Pairing code for ${sessionId}: ${runtime.pairingCode}`, sessionId);
-      } catch (error) {
-        runtime.lastError = error?.message || 'pairing code failed';
-        logger.error('Could not request a pairing code', error, sessionId);
-      }
-    }, 3_000);
+  // Fallback for servers that never emit a QR frame before the pairing window.
+  if (!state.creds.registered && !state.creds.me) {
+    setTimeout(() => void requestPairingCode(), 8_000);
   }
 
   return runtime;
