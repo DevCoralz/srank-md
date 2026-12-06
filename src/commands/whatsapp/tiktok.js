@@ -5,7 +5,7 @@ export default {
   name: 'tiktok',
   aliases: ['tt'],
   category: 'downloads',
-  description: 'Download a TikTok video.',
+  description: 'Download a TikTok video without a watermark where possible.',
   usage: '.tiktok <url>',
   async execute(ctx) {
     const url = firstUrl(ctx.args.join(' '));
