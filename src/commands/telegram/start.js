@@ -1,6 +1,6 @@
 import { config } from '../../config/index.js';
 import { menuImageBuffer } from '../../services/menuImage.js';
-import { quote, tinyCaps } from '../../utils/tinycaps.js';
+import { escapeHtml, quote, tinyCaps } from '../../utils/tinycaps.js';
 
 const KEYBOARD = {
   inline_keyboard: [
@@ -25,7 +25,7 @@ export default {
         [
           `👑 ${tinyCaps('owner')} : ${ctx.isOwner ? tinyCaps('you') : tinyCaps(config.ownerName)}`,
           `📱 ${tinyCaps('platform')} : Telegram`,
-          `🔗 ${tinyCaps('link whatsapp')} : /connect <number>`,
+          `🔗 ${tinyCaps('link whatsapp')} : /connect ${escapeHtml('<number>')}`,
         ].join('\n'),
       ),
       '',

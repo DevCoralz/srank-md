@@ -94,6 +94,33 @@ const telegramCtx = {
 assert.equal(await dispatcher.execute('telegram', telegramCtx), 'ok');
 assert.match(telegramReplies.join('\n'), /Pair a WhatsApp number/);
 
+// Telegram HTML must only contain tags Telegram understands, or the API 400s.
+const ALLOWED_TAGS = new Set([
+  'b', 'strong', 'i', 'em', 'u', 'ins', 's', 'strike', 'del', 'a', 'code', 'pre', 'blockquote', 'tg-spoiler', 'span', 'tg-emoji',
+]);
+const assertTelegramHtml = (label, html) => {
+  for (const [, tag] of String(html).matchAll(/<\/?([a-zA-Z-]+)/g)) {
+    assert.ok(ALLOWED_TAGS.has(tag.toLowerCase()), `${label}: unsupported HTML tag <${tag}>`);
+  }
+};
+
+const htmlReplies = [];
+const htmlCtx = {
+  ...telegramCtx,
+  args: [],
+  reply: async (text, options = {}) => htmlReplies.push({ text: String(text), options }),
+  send: async (text, options = {}) => htmlReplies.push({ text: String(text), options }),
+};
+for (const [command, args] of [['start', []], ['menu', []], ['menu', ['media']], ['help', ['connect']]]) {
+  htmlCtx.command = command;
+  htmlCtx.args = args;
+  assert.equal(await dispatcher.execute('telegram', htmlCtx), 'ok', `${command} failed`);
+}
+assert.equal(htmlReplies.length >= 4, true, 'expected HTML replies from start/menu/help');
+for (const [index, reply] of htmlReplies.entries()) {
+  if (reply.options?.parse_mode === 'HTML') assertTelegramHtml(`reply ${index}`, reply.text);
+}
+
 // Telegram ownership: a stranger is refused, the configured owner is served.
 const { handleTelegramMessage } = await import('../src/handlers/telegramHandler.js');
 const sent = [];
@@ -121,6 +148,7 @@ console.log(
     `✓ ${registry.whatsapp.length} WhatsApp command(s), ${registry.telegram.length} Telegram command(s)`,
     `✓ plugins loaded: ${plugins.plugins.length}`,
     '✓ ping, unknown-command, owner gate, menu and /connect behave',
+    '✓ start/menu/help HTML uses only tags Telegram accepts',
     '✓ strangers are refused, the configured owner is served',
   ].join('\n'),
 );
