@@ -25,7 +25,7 @@ export const config = {
   defaultPrefix: process.env.COMMAND_PREFIX || '.',
   defaultMode: process.env.DEFAULT_MODE === 'public' ? 'public' : 'self',
   maxSessions: Number(process.env.MAX_SESSIONS || 5),
-  menuImage: process.env.MENU_IMAGE || './assets/menu.jpg',
+  menuImage: process.env.MENU_IMAGE || './assets/menu.svg',
 
   dataDir,
   sessionsDir: path.resolve(process.env.SESSIONS_DIR || path.join(dataDir, 'sessions')),

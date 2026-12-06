@@ -110,7 +110,7 @@ Nobody can take over the control bot:
 
 ## Menu and UI
 
-- `assets/menu.jpg` is the menu image for both platforms. Replace it with your own; set `MENU_IMAGE` to use another path.
+- `assets/menu.svg` is the menu image for both platforms. It contains no text, so it renders identically on any host even without system fonts; `sharp` turns it into a PNG at runtime. Point `MENU_IMAGE` at a PNG/JPEG instead if you prefer.
 - Text uses Unicode small caps (`tinyCaps`) and `╭─ │ ╰─` boxes, matching the ban-check-bot style.
 - Telegram renders HTML cards inside quote blocks and attaches inline category buttons; WhatsApp sends the same menu as an image caption with `.menu <category>` to narrow it down.
 - WhatsApp does not reliably support tappable bot buttons, so categories are opened with a command there.
@@ -128,7 +128,7 @@ All settings are environment variables; see `.env.example`:
 | `COMMAND_PREFIX` | `.` | default prefix for new sessions |
 | `DEFAULT_MODE` | `self` | `self` or `public` |
 | `MAX_SESSIONS` | `5` | max simultaneously linked numbers |
-| `MENU_IMAGE` | `./assets/menu.jpg` | menu photo |
+| `MENU_IMAGE` | `./assets/menu.svg` | menu photo (SVG is rendered at runtime) |
 | `DATA_DIR` | `./data` | store + session credentials |
 | `OPENAI_API_KEY` | — | enables `.ai`; any OpenAI-compatible endpoint |
 | `OPENAI_BASE_URL` | `https://api.openai.com/v1` | provider base URL |
@@ -160,7 +160,7 @@ Both WhatsApp and Telegram need outbound internet; the host must not block TCP 4
 
 ```
 index.js                 boot, signals, graceful shutdown
-assets/menu.jpg          menu photo
+assets/menu.svg          menu image (rendered to PNG at runtime)
 src/config/              env parsing and defaults
 src/core/
   whatsapp.js            Baileys socket, pairing code, reconnect
@@ -174,7 +174,7 @@ src/handlers/
   dispatcher.js          registry, owner/group gate, rate limit, execution
 src/commands/whatsapp/   25 commands, one file each
 src/commands/telegram/   8 commands, one file each
-src/services/            menu UI, media, convert, ytdlp, groups, antilink, AI
+src/services/            menu UI, menu image, media, convert, ytdlp, groups, antilink, AI
 src/utils/               tinycaps/box UI, formatting, phone validation
 scripts/                 check (syntax) + smoke (offline test)
 ```
