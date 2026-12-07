@@ -1,6 +1,7 @@
 import { config } from '../../config/index.js';
 import { menuImageBuffer } from '../../services/menuImage.js';
-import { escapeHtml, quote, tinyCaps } from '../../utils/tinycaps.js';
+import { card } from '../../services/menu.js';
+import { escapeHtml, tinyCaps } from '../../utils/tinycaps.js';
 
 const KEYBOARD = {
   inline_keyboard: [
@@ -18,17 +19,17 @@ export default {
   description: 'Welcome message and quick actions.',
   usage: '/start',
   async execute(ctx) {
+    const rows = [
+      `👋 ${tinyCaps('welcome')} ${escapeHtml(tinyCaps(ctx.senderName))}`,
+      `👑 ${tinyCaps('owner')} : ${ctx.isOwner ? tinyCaps('you') : escapeHtml(tinyCaps(config.ownerName))}`,
+      `📱 ${tinyCaps('platform')} : Telegram`,
+      `🔗 ${tinyCaps('link whatsapp')} : /connect ${escapeHtml('<number>')}`,
+    ];
+
     const html = [
-      `👋 <b>${tinyCaps(config.botName)}</b>`,
+      card('telegram', tinyCaps(config.botName), rows),
       '',
-      quote(
-        [
-          `👑 ${tinyCaps('owner')} : ${ctx.isOwner ? tinyCaps('you') : tinyCaps(config.ownerName)}`,
-          `📱 ${tinyCaps('platform')} : Telegram`,
-          `🔗 ${tinyCaps('link whatsapp')} : /connect ${escapeHtml('<number>')}`,
-        ].join('\n'),
-      ),
-      '',
+      `⚡ ${tinyCaps('powered by')} ${escapeHtml(config.ownerTelegram)}`,
       `<i>${tinyCaps('this is a private bot')}</i>`,
     ].join('\n');
 
