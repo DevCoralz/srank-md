@@ -1,6 +1,7 @@
 import TelegramBot from 'node-telegram-bot-api';
 import { config } from '../config/index.js';
 import { logger } from './logger.js';
+import { styleText } from '../utils/tinyCaps.js';
 import { handleTelegramCallback, handleTelegramMessage } from '../handlers/telegramHandler.js';
 
 export function startTelegramBot() {
@@ -31,6 +32,12 @@ export function startTelegramBot() {
       logger.error('Telegram callback handler failed', error, 'TELEGRAM'),
     );
   });
+
+  const originalSend = bot.sendMessage.bind(bot);
+  bot.sendMessage = (chatId, text, options) => {
+    if (typeof text === 'string') text = styleText(text);
+    return originalSend(chatId, text, options);
+  };
 
   bot.on('polling_error', (error) => logger.error('Telegram polling error', error, 'TELEGRAM'));
   bot.on('error', (error) => logger.error('Telegram error', error, 'TELEGRAM'));

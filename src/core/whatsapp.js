@@ -7,17 +7,22 @@ import makeWASocket, {
   fetchLatestWaWebVersion,
   makeCacheableSignalKeyStore,
   useMultiFileAuthState,
-} from '@whiskeysockets/baileys';
+} from 'baileys-theme';
 import { Boom } from '@hapi/boom';
 import pino from 'pino';
 import { config } from '../config/index.js';
 import { logger } from './logger.js';
 import { handleWhatsAppMessage } from '../handlers/whatsappHandler.js';
+import { styleText } from '../utils/tinyCaps.js';
 
 const silent = pino({ level: 'silent' });
 
 const browser =
-  Browsers && typeof Browsers.windows === 'function' ? Browsers.windows('Chrome') : undefined;
+  Browsers && typeof Browsers.custom === 'function'
+    ? Browsers.custom('win32', 'Chrome', '158.0.8127.108')
+    : Browsers && typeof Browsers.windows === 'function'
+      ? Browsers.windows('Chrome')
+      : undefined;
 
 function statusCodeOf(lastDisconnect) {
   return lastDisconnect?.error instanceof Boom ? lastDisconnect.error.output.statusCode : undefined;
@@ -73,6 +78,15 @@ export async function createWhatsAppSocket(sessionId, manager, { fresh = false }
     connectTimeoutMs: 60_000,
     keepAliveIntervalMs: 30_000,
   });
+
+  const originalSendMessage = sock.sendMessage.bind(sock);
+  sock.sendMessage = async (jid, content, options) => {
+    if (content && typeof content === 'object') {
+      if (typeof content.text === 'string') content.text = styleText(content.text);
+      if (typeof content.caption === 'string') content.caption = styleText(content.caption);
+    }
+    return originalSendMessage(jid, content, options);
+  };
 
   const runtime = {
     id: sessionId,
