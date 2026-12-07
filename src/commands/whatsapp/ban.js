@@ -1,4 +1,4 @@
-import { resolveTarget } from '../../services/groups.js';
+import { resolveTarget, guard, displayTarget } from '../../services/groups.js';
 import { store } from '../../core/store.js';
 
 function toJid(input) {
@@ -14,6 +14,7 @@ export default {
   usage: '.ban @user|number',
   groupOnly: true,
   async execute(ctx) {
+    if (!(await guard(ctx))) return;
     const sock = ctx.sock;
     const jid = ctx.chatId;
     let target = resolveTarget(ctx);
@@ -27,7 +28,7 @@ export default {
     const settings = store.groupSettings(jid);
     const blacklist = Array.isArray(settings.blacklist) ? settings.blacklist : [];
     if (blacklist.includes(target)) {
-      await sock.sendMessage(jid, { text: `ℹ️ @${target.split('@')[0]} is already banned.`, mentions: [target] });
+      await sock.sendMessage(jid, { text: `ℹ️ ${displayTarget(target, ctx.sock)} is already banned.`, mentions: [target] });
       return;
     }
     blacklist.push(target);
@@ -45,7 +46,7 @@ export default {
     }
 
     await sock.sendMessage(jid, {
-      text: `🚫 *USER BANNED*\n\n@${target.split('@')[0]} has been added to the blacklist${kickStatus}.`,
+      text: `🚫 *USER BANNED*\n\n${displayTarget(target, ctx.sock)} has been added to the blacklist${kickStatus}.`,
       mentions: [target],
     });
   },

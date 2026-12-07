@@ -1,4 +1,4 @@
-import { resolveTarget } from '../../services/groups.js';
+import { resolveTarget, guard, displayTarget } from '../../services/groups.js';
 import { store } from '../../core/store.js';
 
 function toJid(input) {
@@ -14,6 +14,7 @@ export default {
   usage: '.unban @user|number',
   groupOnly: true,
   async execute(ctx) {
+    if (!(await guard(ctx))) return;
     const sock = ctx.sock;
     const jid = ctx.chatId;
     let target = resolveTarget(ctx);
@@ -28,7 +29,7 @@ export default {
     store.updateGroup(jid, { blacklist: next });
 
     await sock.sendMessage(jid, {
-      text: `✅ @${target.split('@')[0]} has been unbanned.`,
+      text: `✅ ${displayTarget(target, ctx.sock)} has been unbanned.`,
       mentions: [target],
     });
   },
