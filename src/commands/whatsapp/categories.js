@@ -1,5 +1,5 @@
 import { CATEGORIES, categoryCard, categoryIndexCard, commandSummary } from '../../services/menu.js';
-import { sendButtonCard, sendThumbnailCard } from '../../services/waCard.js';
+import { sendThumbnailCard } from '../../services/waCard.js';
 import { tinyCaps } from '../../utils/tinycaps.js';
 
 /**
@@ -20,13 +20,7 @@ export default {
     const scoped = ALIASES.includes(key);
     const text = scoped ? categoryCard(ctx, 'whatsapp', key) : categoryIndexCard(ctx, 'whatsapp');
     const title = scoped ? CATEGORIES[key] : `📂 ${tinyCaps('categories')}`;
-    const buttons = [
-      { id: `${ctx.prefix}menu`, text: `🏠 ${tinyCaps('menu')}` },
-      { id: `${ctx.prefix}categories`, text: `📂 ${tinyCaps('categories')}` },
-    ];
-
-    // Azula's topup button payload: a thumbnail card with tappable reply buttons.
-    if (await sendButtonCard(ctx, text, buttons, { title, body: commandSummary(ctx) })) return;
+    // Thumbnail card, same as .menu — reliable on personal WhatsApp accounts.
     if (await sendThumbnailCard(ctx, text, { title, body: commandSummary(ctx) })) return;
 
     await ctx.reply(text);
