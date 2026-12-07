@@ -1,4 +1,4 @@
-import { resolveTarget, guard } from '../../services/groups.js';
+import { resolveTarget, guard, displayTarget } from '../../services/groups.js';
 import { store } from '../../core/store.js';
 
 function toJid(input) {
@@ -21,7 +21,6 @@ export default {
     if (!target && (ctx.args || []).length) target = toJid(ctx.args[0]);
     if (!target) throw new Error('Please mention or reply to a member, or provide a number.');
 
-    target = `${target.split('@')[0]}@s.whatsapp.net`;
     const botJid = (sock.user?.id || '').split(':')[0] + '@s.whatsapp.net';
     if (target === botJid) throw new Error('I cannot mute myself.');
     if (target === `${ctx.userId}@s.whatsapp.net`) throw new Error('You cannot mute yourself.');
@@ -29,14 +28,14 @@ export default {
     const settings = store.groupSettings(jid);
     const muted = Array.isArray(settings.mutedMembers) ? settings.mutedMembers : [];
     if (muted.includes(target)) {
-      await ctx.reply(`@${target.split('@')[0]} is already muted.`);
+      await ctx.reply(`${displayTarget(target, ctx.sock)} is already muted.`);
       return;
     }
     muted.push(target);
     store.updateGroup(jid, { mutedMembers: muted });
 
     await sock.sendMessage(jid, {
-      text: `@${target.split('@')[0]} has been muted. Their messages will be deleted.`,
+      text: `${displayTarget(target, ctx.sock)} has been muted. Their messages will be deleted.`,
       mentions: [target],
     });
   },

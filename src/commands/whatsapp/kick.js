@@ -14,6 +14,6 @@ export default {
 
     await ctx.sock.groupParticipantsUpdate(ctx.chatId, [target], 'remove');
     invalidateGroupCache(ctx.chatId);
-    await ctx.reply(`👢 Removed ${displayTarget(target)}.`);
+    await ctx.reply(`👢 Removed ${displayTarget(target, ctx.sock)}.`);
   },
 };

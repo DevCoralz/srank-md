@@ -14,6 +14,6 @@ export default {
 
     await ctx.sock.groupParticipantsUpdate(ctx.chatId, [target], 'promote');
     invalidateGroupCache(ctx.chatId);
-    await ctx.reply(`⬆️ ${displayTarget(target)} is now an admin.`);
+    await ctx.reply(`⬆️ ${displayTarget(target, ctx.sock)} is now an admin.`);
   },
 };

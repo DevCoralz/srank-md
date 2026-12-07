@@ -1,4 +1,4 @@
-import { resolveTarget, guard } from '../../services/groups.js';
+import { resolveTarget, guard, displayTarget } from '../../services/groups.js';
 import { store } from '../../core/store.js';
 
 function toJid(input) {
@@ -21,18 +21,17 @@ export default {
     if (!target && (ctx.args || []).length) target = toJid(ctx.args[0]);
     if (!target) throw new Error('Please mention or reply to a member, or provide a number.');
 
-    target = `${target.split('@')[0]}@s.whatsapp.net`;
     const settings = store.groupSettings(jid);
     const muted = Array.isArray(settings.mutedMembers) ? settings.mutedMembers : [];
     if (!muted.includes(target)) {
-      await ctx.reply(`@${target.split('@')[0]} is not muted.`);
+      await ctx.reply(`${displayTarget(target, ctx.sock)} is not muted.`);
       return;
     }
     const next = muted.filter((m) => m !== target);
     store.updateGroup(jid, { mutedMembers: next });
 
     await sock.sendMessage(jid, {
-      text: `@${target.split('@')[0]} has been unmuted.`,
+      text: `${displayTarget(target, ctx.sock)} has been unmuted.`,
       mentions: [target],
     });
   },

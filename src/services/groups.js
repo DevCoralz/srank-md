@@ -1,5 +1,3 @@
-import fs from 'node:fs/promises';
-
 /**
  * Shared helpers for group-admin commands.
  */
@@ -91,6 +89,7 @@ function participantMatches(p, userId, sock) {
     } catch (_) {}
   }
 
+  // If userId is a LID, resolve it to PN and compare.
   if (String(userId).includes('@lid') && typeof sock?.getPNForLID === 'function') {
     try {
       const resolved = sock.getPNForLID(String(userId));
@@ -110,6 +109,7 @@ export function isAdmin(meta, userId, sock) {
 
 export async function groupContext(ctx) {
   const meta = await ctx.sock.groupMetadata(ctx.chatId);
+  const botId = ctx.sock.user?.id || '';
   const senderIsAdmin = isAdmin(meta, ctx.userJid || ctx.userId, ctx.sock);
   const botIsAdmin = isBotGroupAdmin(ctx.sock, meta.participants);
   return { meta, senderIsAdmin, botIsAdmin };
@@ -145,6 +145,23 @@ export async function guard(ctx, { requireBotAdmin = true } = {}) {
   return meta;
 }
 
-export function displayTarget(jid) {
-  return `@${String(jid).split('@')[0]}`;
+export function normalizeJidToNumber(jid) {
+  return String(jid || '').split('@')[0].split(':')[0];
+}
+
+export function lidToPhone(jid, sock) {
+  const raw = String(jid || '');
+  const bareId = raw.split('@')[0].split(':')[0];
+  if (!raw.includes('@lid')) return bareId;
+  if (sock && typeof sock.getPNForLID === 'function') {
+    try {
+      const pn = sock.getPNForLID(raw);
+      if (pn) return String(pn).split('@')[0].split(':')[0];
+    } catch (_) {}
+  }
+  return bareId;
+}
+
+export function displayTarget(jid, sock) {
+  return `@${lidToPhone(jid, sock)}`;
 }
