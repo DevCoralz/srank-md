@@ -71,15 +71,32 @@ whatsappCtx.isOwner = true;
 replies.length = 0;
 assert.equal(await dispatcher.execute('whatsapp', whatsappCtx), 'ok');
 assert.match(replies.join('\n'), /┌───⭓/);
-assert.match(replies.join('\n'), /\.menu/);
+assert.match(replies.join('\n'), /\.downloads/);
+assert.doesNotMatch(replies.join('\n'), /\.menu media/);
 assert.ok(replies.join('\n').length < 1024, 'WhatsApp menu caption over 1024 characters');
 
-// Category view lists that category's commands only.
+// .menu ignores arguments: categories have their own commands now.
 whatsappCtx.args = ['media'];
 replies.length = 0;
 assert.equal(await dispatcher.execute('whatsapp', whatsappCtx), 'ok');
-assert.match(replies.join('\n'), /\.sticker/);
-assert.doesNotMatch(replies.join('\n'), /\.ytmp3/);
+assert.match(replies.join('\n'), /\.downloads/);
+assert.doesNotMatch(replies.join('\n'), /\.sticker/);
+
+// Each category has its own command and lists only that category's commands.
+for (const [name, present, absent] of [
+  ['media', /\.sticker/, /\.ytmp3/],
+  ['downloads', /\.ytmp3/, /\.sticker/],
+  ['admin', /\.kick/, /\.sticker/],
+]) {
+  assert.ok(dispatcher.resolve('whatsapp', name), `.${name} is not registered`);
+  whatsappCtx.command = name;
+  whatsappCtx.args = [];
+  replies.length = 0;
+  assert.equal(await dispatcher.execute('whatsapp', whatsappCtx), 'ok', `.${name} failed`);
+  assert.match(replies.join('\n'), present, `.${name} did not list its commands`);
+  assert.doesNotMatch(replies.join('\n'), absent, `.${name} listed another category`);
+}
+whatsappCtx.command = 'menu';
 
 // .owner shows the contact card (falls back to text without a socket).
 whatsappCtx.command = 'owner';
@@ -144,7 +161,7 @@ const htmlCtx = {
   reply: async (text, options = {}) => htmlReplies.push({ text: String(text), options }),
   send: async (text, options = {}) => htmlReplies.push({ text: String(text), options }),
 };
-for (const [command, args] of [['start', []], ['menu', []], ['menu', ['media']], ['help', ['connect']], ['owner', []]]) {
+for (const [command, args] of [['start', []], ['menu', []], ['categories', []], ['tools', []], ['help', ['connect']], ['owner', []]]) {
   htmlCtx.command = command;
   htmlCtx.args = args;
   assert.equal(await dispatcher.execute('telegram', htmlCtx), 'ok', `${command} failed`);
