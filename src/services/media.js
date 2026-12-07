@@ -14,7 +14,6 @@ function contextOf(message) {
   );
 }
 
-/** The media node inside the quoted message, if any. */
 export function quotedMedia(message) {
   const quoted = contextOf(message)?.quotedMessage;
   if (!quoted) return null;
@@ -38,6 +37,27 @@ export async function downloadQuoted(message) {
   const chunks = [];
   for await (const chunk of stream) chunks.push(chunk);
 
+  return { ...media, buffer: Buffer.concat(chunks) };
+}
+
+export function currentMedia(message) {
+  const content = message?.message || {};
+  const key = MEDIA_KEYS.find((name) => content[name]);
+  if (!key) return null;
+  return {
+    kind: key.replace('Message', '').toLowerCase(),
+    node: content[key],
+    mimetype: content[key].mimetype || '',
+    fileName: content[key].fileName || '',
+  };
+}
+
+export async function downloadCurrent(message) {
+  const media = currentMedia(message);
+  if (!media) return null;
+  const stream = await downloadContentFromMessage(media.node, media.kind);
+  const chunks = [];
+  for await (const chunk of stream) chunks.push(chunk);
   return { ...media, buffer: Buffer.concat(chunks) };
 }
 
