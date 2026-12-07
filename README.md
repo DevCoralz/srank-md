@@ -2,7 +2,7 @@
 
 A personal multi-session **WhatsApp bot** controlled from a **Telegram bot**. Link any number with an 8-digit pairing code, then use a small command set in chat or on the bot account itself.
 
-Lean, from-scratch project. No database server, no web dashboard. The UI follows the same style as [ban-check-bot](https://github.com/DevCoralz/ban-check-bot): small-caps text, `╭─ │ ╰─` boxes, HTML cards on Telegram and inline buttons.
+Lean, from-scratch project. No database server, no web dashboard. The UI follows the Azula-mini card style: small-caps text, `┌───⭓ title ⭓───` / `└───⭓` frames, one brand image everywhere, and inline category buttons on Telegram.
 
 ## How it works
 
@@ -55,13 +55,13 @@ Nobody can take over the control bot:
 
 | Command | What it does |
 |---|---|
-| `.menu [category]` | Styled menu with image and categories |
+| `.menu [category]` | Branded menu with category index |
 | `.help <cmd>` | Usage and details for one command |
 | `.alive` | Sign-of-life card |
 | `.ping` | Round-trip check |
 | `.id` | Chat / sender / session identifiers |
 | `.uptime` | Process and session uptime |
-| `.owner` | Who runs the bot |
+| `.owner` | Owner contact card with the brand photo + vCard |
 | `.ai <question>` | Ask the configured AI model (optional) |
 | `.prefix <char>` | Change this session's prefix (owner) |
 | `.mode self\|public` | Restrict or open up commands (owner) |
@@ -102,6 +102,7 @@ Nobody can take over the control bot:
 |---|---|
 | `/start` | Welcome card with quick buttons |
 | `/menu [category]` | Photo menu with category buttons |
+| `/owner` | Owner contact card with message buttons |
 | `/help <cmd>` | Usage details |
 | `/connect <number>` | Pair a WhatsApp number, returns a code |
 | `/sessions` | List sessions and their state |
@@ -110,9 +111,9 @@ Nobody can take over the control bot:
 
 ## Menu and UI
 
-- `assets/menu.svg` is the menu image for both platforms. It contains no text, so it renders identically on any host even without system fonts; `sharp` turns it into a PNG at runtime. Point `MENU_IMAGE` at a PNG/JPEG instead if you prefer.
-- Text uses Unicode small caps (`tinyCaps`) and `╭─ │ ╰─` boxes, matching the ban-check-bot style.
-- Telegram renders HTML cards inside quote blocks and attaches inline category buttons; WhatsApp sends the same menu as an image caption with `.menu <category>` to narrow it down.
+- `assets/brand.jpg` is the single brand image: `/start`, `/menu`, `.menu`, `.owner` and `/owner` all send it, on both platforms. Swap the file (or point `MENU_IMAGE` elsewhere) to change it. SVG still works — `sharp` renders vectors to PNG at runtime.
+- Text uses Unicode small caps (`tinyCaps`) and the Azula card frame (`┌───⭓ title ⭓───`, bold `│` gutter, `└───⭓`). Handles such as `@devcoralz` are left verbatim so they stay tappable.
+- Telegram sends the card as a photo caption with inline category buttons; WhatsApp sends the same card as an image caption, with `.menu <category>` to open one category.
 - WhatsApp does not reliably support tappable bot buttons, so categories are opened with a command there.
 
 ## Configuration
@@ -128,7 +129,9 @@ All settings are environment variables; see `.env.example`:
 | `COMMAND_PREFIX` | `.` | default prefix for new sessions |
 | `DEFAULT_MODE` | `self` | `self` or `public` |
 | `MAX_SESSIONS` | `5` | max simultaneously linked numbers |
-| `MENU_IMAGE` | `./assets/menu.svg` | menu photo (SVG is rendered at runtime) |
+| `MENU_IMAGE` | `./assets/brand.jpg` | photo used by menu, start and owner (SVG is rendered at runtime) |
+| `OWNER_NAME` | `Owner` | name printed on owner cards |
+| `OWNER_TELEGRAM` | `@devcoralz` | Telegram handle shown and linked on owner cards |
 | `DATA_DIR` | `./data` | store + session credentials |
 | `OPENAI_API_KEY` | — | enables `.ai`; any OpenAI-compatible endpoint |
 | `OPENAI_BASE_URL` | `https://api.openai.com/v1` | provider base URL |
@@ -160,7 +163,7 @@ Both WhatsApp and Telegram need outbound internet; the host must not block TCP 4
 
 ```
 index.js                 boot, signals, graceful shutdown
-assets/menu.svg          menu image (rendered to PNG at runtime)
+assets/brand.jpg         the one brand image used by every card
 src/config/              env parsing and defaults
 src/core/
   whatsapp.js            Baileys socket, pairing code, reconnect
@@ -173,7 +176,7 @@ src/handlers/
   telegramHandler.js     ownership gate, slash commands, button callbacks
   dispatcher.js          registry, owner/group gate, rate limit, execution
 src/commands/whatsapp/   25 commands, one file each
-src/commands/telegram/   8 commands, one file each
+src/commands/telegram/   9 commands, one file each
 src/services/            menu UI, menu image, media, convert, ytdlp, groups, antilink, AI
 src/utils/               tinycaps/box UI, formatting, phone validation
 scripts/                 check (syntax) + smoke (offline test)
