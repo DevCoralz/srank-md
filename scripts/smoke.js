@@ -88,6 +88,23 @@ replies.length = 0;
 assert.equal(await dispatcher.execute('whatsapp', whatsappCtx), 'ok');
 assert.match(replies.join('\n'), /@devcoralz/);
 
+// WhatsApp menu rides as an Azula ad-reply thumbnail, not a photo attachment.
+const cards = [];
+const cardCtx = {
+  ...whatsappCtx,
+  command: 'menu',
+  args: [],
+  message: { key: { id: 'smoke' } },
+  sock: { sendMessage: async (chatId, payload) => cards.push(payload) },
+};
+assert.equal(await dispatcher.execute('whatsapp', cardCtx), 'ok');
+const ad = cards.find((payload) => payload.contextInfo?.externalAdReply)?.contextInfo.externalAdReply;
+assert.ok(ad, '.menu did not send an externalAdReply thumbnail card');
+assert.equal(ad.mediaType, 1);
+assert.equal(ad.renderLargerThumbnail, true);
+assert.ok(Buffer.isBuffer(ad.thumbnail) && ad.thumbnail.length > 0, 'thumbnail buffer missing');
+assert.deepEqual([...ad.thumbnail.subarray(0, 2)], [0xff, 0xd8], 'thumbnail is not a jpeg');
+
 // Telegram side: connect without arguments prints instructions.
 const telegramReplies = [];
 const telegramCtx = {
