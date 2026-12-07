@@ -86,12 +86,11 @@ function footerRows(platform) {
   return [`🤖 ${tinyCaps(config.botName)}`, `⚡ ${tinyCaps('powered by')} ${credit}`];
 }
 
-/** One line per category: label, command count and the command that opens it. */
+/** One line per category: label and command count. */
 export function categoryIndexRows(ctx, platform) {
-  const rows = [...categoryGroups(platform, ctx).entries()].map(
-    ([key, list]) => `${CATEGORIES[key]}  ·  ${bold(platform, list.length)}  ·  ${ctx.prefix}${key}`,
+  return [...categoryGroups(platform, ctx).entries()].map(
+    ([key, list]) => `${CATEGORIES[key]}  ·  ${bold(platform, list.length)}`,
   );
-  return rows;
 }
 
 export function categoryIndexCard(ctx, platform) {
@@ -116,17 +115,12 @@ export function categoryRows(ctx, platform, category) {
 
 /** Home menu: header card, category index, footer — identical on both platforms. */
 export function menuCard(ctx, platform) {
-  const groups = categoryGroups(platform, ctx);
-  const shortcuts = [...groups.keys()].map((key) => `${ctx.prefix}${key}`);
-
   return [
     card(platform, tinyCaps(config.botName), headerRows(ctx, platform)),
     '',
     card(platform, `📂 ${tinyCaps('categories')}`, categoryIndexRows(ctx, platform)),
     '',
     card(platform, null, footerRows(platform)),
-    '',
-    `${tinyCaps('open a category')} : ${shortcuts.join(' · ')}`,
   ].join('\n');
 }
 
