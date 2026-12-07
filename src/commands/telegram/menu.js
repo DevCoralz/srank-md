@@ -1,5 +1,5 @@
 import { categoryHtml, menuHtml, menuKeyboard } from '../../services/menu.js';
-import { menuImageBuffer } from '../../services/menuImage.js';
+import { menuThumbnail } from '../../services/menuImage.js';
 
 export default {
   name: 'menu',
@@ -20,7 +20,7 @@ export default {
     }
 
     const html = menuHtml(ctx);
-    const image = ctx.bot?.sendPhoto ? await menuImageBuffer() : null;
+    const image = ctx.bot?.sendPhoto ? await menuThumbnail() : null;
 
     if (image) {
       try {

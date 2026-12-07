@@ -1,5 +1,5 @@
 import { config } from '../../config/index.js';
-import { menuImageBuffer } from '../../services/menuImage.js';
+import { sendThumbnailCard } from '../../services/waCard.js';
 import { card } from '../../services/menu.js';
 import { tinyCaps } from '../../utils/tinycaps.js';
 
@@ -22,14 +22,8 @@ export default {
       `⚡ ${tinyCaps('powered by')} ${config.ownerTelegram}`,
     ].join('\n');
 
-    const image = await menuImageBuffer();
-    if (ctx.sock?.sendMessage && image) {
-      try {
-        await ctx.sock.sendMessage(ctx.chatId, { image, caption }, { quoted: ctx.message });
-      } catch {
-        await ctx.reply(caption);
-      }
-    } else {
+    // Same thumbnail card as the menu instead of a full photo attachment.
+    if (!(await sendThumbnailCard(ctx, caption, { title: `👑 ${tinyCaps('owner')}` }))) {
       await ctx.reply(caption);
     }
 

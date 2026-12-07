@@ -1,5 +1,5 @@
 import { config } from '../../config/index.js';
-import { menuImageBuffer } from '../../services/menuImage.js';
+import { menuThumbnail } from '../../services/menuImage.js';
 import { card } from '../../services/menu.js';
 import { escapeHtml, tinyCaps } from '../../utils/tinycaps.js';
 
@@ -33,7 +33,7 @@ export default {
     }
     const replyMarkup = buttons.length ? { inline_keyboard: buttons } : undefined;
 
-    const image = await menuImageBuffer();
+    const image = await menuThumbnail();
     if (image && ctx.bot?.sendPhoto) {
       try {
         await ctx.bot.sendPhoto(ctx.chatId, image, {

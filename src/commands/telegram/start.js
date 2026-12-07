@@ -1,5 +1,5 @@
 import { config } from '../../config/index.js';
-import { menuImageBuffer } from '../../services/menuImage.js';
+import { menuThumbnail } from '../../services/menuImage.js';
 import { card } from '../../services/menu.js';
 import { escapeHtml, tinyCaps } from '../../utils/tinycaps.js';
 
@@ -33,7 +33,7 @@ export default {
       `<i>${tinyCaps('this is a private bot')}</i>`,
     ].join('\n');
 
-    const image = ctx.bot?.sendPhoto ? await menuImageBuffer() : null;
+    const image = ctx.bot?.sendPhoto ? await menuThumbnail() : null;
 
     if (image) {
       try {
