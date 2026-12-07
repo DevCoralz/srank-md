@@ -1,5 +1,7 @@
 import { store } from '../../core/store.js';
 
+import { guard } from '../../services/groups.js';
+
 export default {
   name: 'antidelete',
   category: 'admin',
@@ -7,6 +9,7 @@ export default {
   usage: '.antidelete on|off',
   groupOnly: false,
   async execute(ctx) {
+    if (!(await guard(ctx))) return;
     const args = ctx.args || [];
     const action = (args[0] || '').toLowerCase();
     const settings = store.groupSettings(ctx.chatId);
