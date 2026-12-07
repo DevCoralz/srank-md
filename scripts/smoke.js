@@ -71,16 +71,18 @@ whatsappCtx.isOwner = true;
 replies.length = 0;
 assert.equal(await dispatcher.execute('whatsapp', whatsappCtx), 'ok');
 assert.match(replies.join('\n'), /┌───⭓/);
-assert.match(replies.join('\n'), /\.downloads/);
-assert.doesNotMatch(replies.join('\n'), /\.menu media/);
+assert.match(replies.join('\n'), /ᴅᴏᴡɴʟᴏᴀᴅꜱ/);
+assert.doesNotMatch(replies.join('\n'), /open a category/);
+assert.doesNotMatch(replies.join('\n'), /·\s*\.downloads/);
 assert.ok(replies.join('\n').length < 1024, 'WhatsApp menu caption over 1024 characters');
+const homeMenu = replies.join('\n');
 
 // .menu ignores arguments: categories have their own commands now.
 whatsappCtx.args = ['media'];
 replies.length = 0;
 assert.equal(await dispatcher.execute('whatsapp', whatsappCtx), 'ok');
-assert.match(replies.join('\n'), /\.downloads/);
 assert.doesNotMatch(replies.join('\n'), /\.sticker/);
+assert.equal(replies.join('\n'), homeMenu, 'the menu changed with the argument');
 
 // Each category has its own command and lists only that category's commands.
 for (const [name, present, absent] of [
