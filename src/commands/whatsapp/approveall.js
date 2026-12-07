@@ -1,3 +1,5 @@
+import { guard } from '../../services/groups.js';
+
 export default {
   name: 'approveall',
   aliases: ['acceptall', 'approveallrequests'],
@@ -6,6 +8,7 @@ export default {
   usage: '.approveall',
   groupOnly: true,
   async execute(ctx) {
+    if (!(await guard(ctx))) return;
     const sock = ctx.sock;
     const jid = ctx.chatId;
     const pending = await sock.groupRequestParticipantsList(jid);

@@ -1,5 +1,7 @@
 import { store } from '../../core/store.js';
 
+import { guard } from '../../services/groups.js';
+
 export default {
   name: 'raid',
   category: 'admin',
@@ -7,6 +9,7 @@ export default {
   usage: '.raid on|off',
   groupOnly: true,
   async execute(ctx) {
+    if (!(await guard(ctx))) return;
     const args = ctx.args || [];
     const action = (args[0] || '').toLowerCase();
     if (!['on', 'off'].includes(action)) throw new Error('Usage: .raid on | .raid off');
