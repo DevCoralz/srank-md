@@ -7,12 +7,40 @@ import { promisify } from 'node:util';
 import ffmpegPath from 'ffmpeg-static';
 import { logger } from '../core/logger.js';
 
+export function youtubeCookiesPath() {
+  const candidates = [
+    process.env.YOUTUBE_COOKIES,
+    process.env.YT_COOKIES,
+    process.env.YT_COOKIES_FILE,
+    'data/youtube_cookies.txt',
+    'youtube_cookies.txt',
+    'cookies.txt',
+  ].filter(Boolean);
+  for (const p of candidates) {
+    try {
+      if (existsSync(p)) return p;
+    } catch {}
+  }
+  return null;
+}
+
+export function youtubeAuthArgs() {
+  const args = ['--remote-components', 'ejs:github', '--js-runtimes', 'node'];
+  const cookies = youtubeCookiesPath();
+  if (cookies) args.push('--cookies', cookies);
+  return args;
+}
+
 const run = promisify(execFile);
 const BIN_DIR = path.resolve('bin');
 const BIN = path.join(BIN_DIR, 'yt-dlp');
 const DOWNLOAD_URL = 'https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp';
 
 let binaryPromise = null;
+
+export async function getYtDlpBinary() {
+  return ensureBinary();
+}
 
 async function ensureBinary() {
   if (existsSync(BIN)) return BIN;
@@ -56,6 +84,7 @@ export async function downloadMedia(url, { audio = false, maxHeight = 720 } = {}
     '-o', template,
     '--print', 'after_move:filepath',
     '--print', '%(title)s',
+    ...youtubeAuthArgs(),
   ];
 
   if (ffmpegPath) args.push('--ffmpeg-location', ffmpegPath);
