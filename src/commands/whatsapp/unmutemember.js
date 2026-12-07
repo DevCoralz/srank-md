@@ -1,4 +1,4 @@
-import { resolveTarget } from '../../services/groups.js';
+import { resolveTarget, guard } from '../../services/groups.js';
 import { store } from '../../core/store.js';
 
 function toJid(input) {
@@ -16,6 +16,7 @@ export default {
   async execute(ctx) {
     const sock = ctx.sock;
     const jid = ctx.chatId;
+    if (!(await guard(ctx))) return;
     let target = resolveTarget(ctx);
     if (!target && (ctx.args || []).length) target = toJid(ctx.args[0]);
     if (!target) throw new Error('Please mention or reply to a member, or provide a number.');
