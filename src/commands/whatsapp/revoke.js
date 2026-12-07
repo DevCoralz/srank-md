@@ -1,3 +1,5 @@
+import { guard } from '../../services/groups.js';
+
 export default {
   name: 'revoke',
   category: 'admin',
@@ -5,6 +7,7 @@ export default {
   usage: '.revoke',
   groupOnly: true,
   async execute(ctx) {
+    if (!(await guard(ctx))) return;
     await ctx.sock.groupRevokeInvite(ctx.chatId);
     await ctx.reply('✅ Invite link revoked.');
   },

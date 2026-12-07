@@ -1,3 +1,5 @@
+import { guard } from '../../services/groups.js';
+
 export default {
   name: 'resetlink',
   category: 'admin',
@@ -5,6 +7,7 @@ export default {
   usage: '.resetlink',
   groupOnly: true,
   async execute(ctx) {
+    if (!(await guard(ctx))) return;
     const jid = ctx.chatId;
     await ctx.sock.revokeGroupInvite(jid);
     const code = await ctx.sock.groupInviteCode(jid);

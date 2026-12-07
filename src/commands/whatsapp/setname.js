@@ -1,3 +1,5 @@
+import { guard } from '../../services/groups.js';
+
 export default {
   name: 'setname',
   category: 'admin',
@@ -5,6 +7,7 @@ export default {
   usage: '.setname <new name>',
   groupOnly: true,
   async execute(ctx) {
+    if (!(await guard(ctx))) return;
     const jid = ctx.chatId;
     if (!(ctx.args || []).length) throw new Error('Usage: .setname <new name>');
     const name = ctx.args.join(' ');

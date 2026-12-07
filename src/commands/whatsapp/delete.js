@@ -1,3 +1,5 @@
+import { guard } from '../../services/groups.js';
+
 export default {
   name: 'delete',
   category: 'admin',
@@ -5,6 +7,7 @@ export default {
   usage: '.delete (reply)',
   groupOnly: true,
   async execute(ctx) {
+    if (!(await guard(ctx))) return;
     const jid = ctx.chatId;
     const info = ctx.message?.message?.extendedTextMessage?.contextInfo || {};
     const quotedKey = info.stanzaId;

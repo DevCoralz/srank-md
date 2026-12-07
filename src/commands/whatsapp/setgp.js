@@ -1,5 +1,7 @@
 import { downloadContentFromMessage } from 'baileys-theme';
 
+import { guard } from '../../services/groups.js';
+
 export default {
   name: 'setgp',
   category: 'admin',
@@ -7,6 +9,7 @@ export default {
   usage: '.setgp',
   groupOnly: true,
   async execute(ctx) {
+    if (!(await guard(ctx))) return;
     const quoted = ctx.message?.message?.extendedTextMessage?.contextInfo?.quotedMessage;
     if (!quoted?.imageMessage) throw new Error('Reply to an image to set as group profile picture.');
     const stream = await downloadContentFromMessage(quoted.imageMessage, 'image');
