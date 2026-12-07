@@ -1,3 +1,5 @@
+import { guard } from '../../services/groups.js';
+
 export default {
   name: 'tagall',
   category: 'admin',
@@ -5,6 +7,7 @@ export default {
   usage: '.tagall [message]',
   groupOnly: true,
   async execute(ctx) {
+    if (!(await guard(ctx))) return;
     const sock = ctx.sock;
     const jid = ctx.chatId;
     if (!jid.endsWith('@g.us')) return;

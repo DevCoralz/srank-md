@@ -1,3 +1,5 @@
+import { guard } from '../../services/groups.js';
+
 export default {
   name: 'groupinfo',
   category: 'admin',
@@ -5,6 +7,7 @@ export default {
   usage: '.groupinfo',
   groupOnly: true,
   async execute(ctx) {
+    if (!(await guard(ctx))) return;
     const sock = ctx.sock;
     const jid = ctx.chatId;
     const meta = await sock.groupMetadata(jid);
