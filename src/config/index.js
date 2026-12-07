@@ -11,6 +11,8 @@ export const config = {
   ownerName: process.env.OWNER_NAME || 'S. Dev',
   ownerTelegram: process.env.OWNER_TELEGRAM || '@devcoralz',
   credit: process.env.POWERED_BY || 'S. Rank Devs',
+  // Azula's channel: menu cards are relayed as forwarded from it.
+  newsletterJid: process.env.NEWSLETTER_JID || '120363403014941423@newsletter',
   version: '1.0.0',
 
   telegram: {
