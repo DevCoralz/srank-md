@@ -48,6 +48,14 @@ function categoryGroups(platform, ctx) {
   return groups;
 }
 
+/** `25 commands • December 7, 2026` — the externalAdReply card subtitle. */
+export function commandSummary(ctx, platform = 'whatsapp') {
+  const groups = categoryGroups(platform, ctx);
+  const count = [...groups.values()].reduce((total, list) => total + list.length, 0);
+  const date = new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+  return tinyCaps(`${count} commands`) + ` • ${date}`;
+}
+
 function activeSessionCount() {
   return sessionManager.list().filter((session) => session.connected).length;
 }

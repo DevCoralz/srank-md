@@ -1,5 +1,5 @@
-import { menuImageBuffer } from '../../services/menuImage.js';
-import { menuText } from '../../services/menu.js';
+import { commandSummary, CATEGORIES, menuText } from '../../services/menu.js';
+import { sendThumbnailCard } from '../../services/waCard.js';
 
 export default {
   name: 'menu',
@@ -8,17 +8,14 @@ export default {
   description: 'Styled menu grouped by category.',
   usage: '.menu [category]',
   async execute(ctx) {
-    const text = menuText(ctx, ctx.args[0] || null);
-    const image = await menuImageBuffer();
+    const category = ctx.args[0] || null;
+    const text = menuText(ctx, category);
+    const title = category
+      ? CATEGORIES[String(category).toLowerCase()] || undefined
+      : undefined;
 
-    if (ctx.sock?.sendMessage && image) {
-      try {
-        await ctx.sock.sendMessage(ctx.chatId, { image, caption: text }, { quoted: ctx.message });
-        return;
-      } catch {
-        /* fall back to text */
-      }
-    }
+    // Azula style: the picture rides along as an ad-reply thumbnail, not a photo.
+    if (await sendThumbnailCard(ctx, text, { title, body: commandSummary(ctx) })) return;
 
     await ctx.reply(text);
   },
