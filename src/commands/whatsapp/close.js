@@ -1,3 +1,5 @@
+import { guard } from '../../services/groups.js';
+
 export default {
   name: 'close',
   category: 'admin',
@@ -5,6 +7,7 @@ export default {
   usage: '.close',
   groupOnly: true,
   async execute(ctx) {
+    if (!(await guard(ctx))) return;
     await ctx.sock.groupSettingUpdate(ctx.chatId, 'announcement');
     await ctx.reply('🔒 Group closed. Only admins can send messages.');
   },

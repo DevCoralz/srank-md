@@ -14,6 +14,6 @@ export default {
 
     await ctx.sock.groupParticipantsUpdate(ctx.chatId, [target], 'demote');
     invalidateGroupCache(ctx.chatId);
-    await ctx.reply(`⬇️ ${displayTarget(target)} is no longer an admin.`);
+    await ctx.reply(`⬇️ ${displayTarget(target, ctx.sock)} is no longer an admin.`);
   },
 };

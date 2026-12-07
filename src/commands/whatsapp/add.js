@@ -25,9 +25,9 @@ export default {
     try {
       await ctx.sock.groupParticipantsUpdate(ctx.chatId, [target], 'add');
       invalidateGroupCache(ctx.chatId);
-      await ctx.reply(`Added ${displayTarget(target)}.`);
+      await ctx.reply(`➕ Added ${displayTarget(target, ctx.sock)}.`);
     } catch (error) {
-      await ctx.reply(`Could not add ${displayTarget(target)}: ${error?.message || error}`);
+      await ctx.reply(`⚠️ Could not add ${displayTarget(target, ctx.sock)}: ${error?.message || error}`);
     }
   },
 };
