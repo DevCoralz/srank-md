@@ -86,47 +86,66 @@ function footerRows(platform) {
   return [`🤖 ${tinyCaps(config.botName)}`, `⚡ ${tinyCaps('powered by')} ${handle}`];
 }
 
+/** One line per category: label, command count and the command that opens it. */
+export function categoryIndexRows(ctx, platform) {
+  const rows = [...categoryGroups(platform, ctx).entries()].map(
+    ([key, list]) => `${CATEGORIES[key]}  ·  ${bold(platform, list.length)}  ·  ${ctx.prefix}${key}`,
+  );
+  return rows;
+}
+
+export function categoryIndexCard(ctx, platform) {
+  return [
+    card(platform, `📂 ${tinyCaps('categories')}`, categoryIndexRows(ctx, platform)),
+    '',
+    `${tinyCaps('home')} : ${ctx.prefix}menu`,
+  ].join('\n');
+}
+
+/** Formatted command rows for one category (`[]` when it has none). */
+export function categoryRows(ctx, platform, category) {
+  const key = String(category || '').toLowerCase();
+  const list = categoryGroups(platform, ctx).get(key);
+  if (!list) return [];
+
+  return list.map((cmd) => {
+    const name = bold(platform, `${ctx.prefix}${cmd.name}`);
+    return `◈ ${name} – ${plain(platform, cmd.description || '')}`;
+  });
+}
+
 /** Home menu: header card, category index, footer — identical on both platforms. */
 export function menuCard(ctx, platform) {
   const groups = categoryGroups(platform, ctx);
-  const index = [...groups.entries()].map(
-    ([key, list]) => `${CATEGORIES[key]}  ·  ${bold(platform, list.length)}`,
-  );
-  const usage = `${ctx.prefix}menu ${platform === 'telegram' ? escapeHtml('<category>') : 'media'}`;
+  const shortcuts = [...groups.keys()].map((key) => `${ctx.prefix}${key}`);
 
   return [
     card(platform, tinyCaps(config.botName), headerRows(ctx, platform)),
     '',
-    card(platform, `📂 ${tinyCaps('categories')}`, index),
+    card(platform, `📂 ${tinyCaps('categories')}`, categoryIndexRows(ctx, platform)),
     '',
     card(platform, null, footerRows(platform)),
     '',
-    `${tinyCaps('open a category')} : ${usage}`,
+    `${tinyCaps('open a category')} : ${shortcuts.join(' · ')}`,
   ].join('\n');
 }
 
 /** One category: its commands with descriptions. */
 export function categoryCard(ctx, platform, category) {
   const key = String(category || '').toLowerCase();
-  const groups = categoryGroups(platform, ctx);
-  const list = groups.get(key);
+  const rows = categoryRows(ctx, platform, key);
 
-  if (!list) {
+  if (!rows.length) {
     return [
       `❌ ${tinyCaps('no category')} "${plain(platform, category)}".`,
-      `${tinyCaps('open a category')} : ${ctx.prefix}menu`,
+      `${tinyCaps('open a category')} : ${ctx.prefix}categories`,
     ].join('\n');
   }
-
-  const rows = list.map((cmd) => {
-    const name = bold(platform, `${ctx.prefix}${cmd.name}`);
-    return `◈ ${name} – ${plain(platform, cmd.description || '')}`;
-  });
 
   return [
     card(platform, CATEGORIES[key], rows),
     '',
-    `${tinyCaps('home')} : ${ctx.prefix}menu`,
+    `${tinyCaps('home')} : ${ctx.prefix}menu  ·  ${tinyCaps('all')} : ${ctx.prefix}categories`,
   ].join('\n');
 }
 
@@ -141,16 +160,16 @@ export function categoryHtml(ctx, category) {
 }
 
 /** WhatsApp menu: plain text with WhatsApp bold, same cards. */
-export function menuText(ctx, category = null) {
-  return category ? categoryCard(ctx, 'whatsapp', category) : menuCard(ctx, 'whatsapp');
+export function menuText(ctx) {
+  return menuCard(ctx, 'whatsapp');
 }
 
 /** Telegram inline keyboard: one button per category, two per row. */
 export function menuKeyboard(ctx) {
   const groups = categoryGroups('telegram', ctx);
   const buttons = [...groups.keys()].map((key) => ({
-    text: tinyCaps(CATEGORIES[key]),
-    callback_data: `/menu ${key}`,
+    text: CATEGORIES[key],
+    callback_data: `/${key}`,
   }));
 
   const rows = [];
