@@ -8,6 +8,19 @@ export function cardDate() {
   return new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
 }
 
+/** Azula's channel header: the card looks forwarded from the bot's channel. */
+function forwardedFromChannel() {
+  return {
+    forwardingScore: 0,
+    isForwarded: true,
+    forwardedNewsletterMessageInfo: {
+      newsletterJid: config.newsletterJid,
+      newsletterName: config.botName,
+      serverMessageId: 1,
+    },
+  };
+}
+
 /**
  * Azula's WhatsApp menu card: plain text plus a `contextInfo.externalAdReply`
  * thumbnail. Baileys only renders the picture as a preview thumbnail (not a
@@ -25,6 +38,7 @@ export async function sendThumbnailCard(ctx, text, { title, body } = {}) {
       {
         text: String(text),
         contextInfo: {
+          ...forwardedFromChannel(),
           externalAdReply: {
             title: title || tinyCaps(config.botName),
             body: body || tinyCaps(`${cardDate()}`),
@@ -84,6 +98,7 @@ export async function sendButtonCard(ctx, text, buttons, { title, body, footer }
     const payload = proto.Message.fromObject({
       buttonsMessage: {
         contextInfo: {
+          ...forwardedFromChannel(),
           externalAdReply: {
             title: title || tinyCaps(config.botName),
             body: body || tinyCaps(cardDate()),
