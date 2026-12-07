@@ -123,6 +123,9 @@ assert.equal(ad.mediaType, 1);
 assert.equal(ad.renderLargerThumbnail, true);
 assert.ok(Buffer.isBuffer(ad.thumbnail) && ad.thumbnail.length > 0, 'thumbnail buffer missing');
 assert.deepEqual([...ad.thumbnail.subarray(0, 2)], [0xff, 0xd8], 'thumbnail is not a jpeg');
+const cardContext = cards.find((payload) => payload.contextInfo?.externalAdReply)?.contextInfo;
+assert.equal(cardContext?.forwardedNewsletterMessageInfo?.newsletterJid?.endsWith('@newsletter'), true, 'menu is not forwarded from the channel');
+assert.equal(cardContext?.isForwarded, true, 'isForwarded missing');
 
 // Telegram side: connect without arguments prints instructions.
 const telegramReplies = [];
