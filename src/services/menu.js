@@ -1,19 +1,41 @@
 import { config } from '../config/index.js';
 import { dispatcher } from '../handlers/dispatcher.js';
 import { sessionManager } from '../core/sessionManager.js';
-import { box, escapeHtml, quote, tinyCaps } from '../utils/tinycaps.js';
+import { escapeHtml, tinyCaps } from '../utils/tinycaps.js';
 
 export const CATEGORIES = {
-  general: '🧭 General',
-  media: '🎨 Media',
-  downloads: '📥 Downloads',
-  admin: '🛡️ Admin',
-  ai: '🤖 AI',
-  session: '🔗 Sessions',
-  owner: '👑 Owner',
-  stats: '📊 Stats',
-  tools: '🛠️ Tools',
+  general: `🧭 ${tinyCaps('general')}`,
+  media: `🎨 ${tinyCaps('media')}`,
+  downloads: `📥 ${tinyCaps('downloads')}`,
+  admin: `🛡️ ${tinyCaps('admin')}`,
+  ai: `🤖 ${tinyCaps('ai')}`,
+  session: `🔗 ${tinyCaps('sessions')}`,
+  owner: `👑 ${tinyCaps('owner')}`,
+  stats: `📊 ${tinyCaps('stats')}`,
+  tools: `🛠️ ${tinyCaps('tools')}`,
 };
+
+const RULE = '───────────────────';
+
+/** Escapes a dynamic value for Telegram HTML; WhatsApp gets it verbatim. */
+function plain(platform, value) {
+  return platform === 'telegram' ? escapeHtml(tinyCaps(value)) : String(value ?? '');
+}
+
+function bold(platform, text) {
+  return platform === 'telegram' ? `<b>${text}</b>` : `*${text}*`;
+}
+
+/**
+ * Azula-style card: `┌───⭓ title ⭓───` head, bold `│` gutter, `└───⭓` foot.
+ * Rows must already be formatted (they may contain <b> on Telegram).
+ */
+export function card(platform, title, rows) {
+  const top = title ? `┌───⭓ ${title} ⭓───` : `┌${RULE}⭓`;
+  const bottom = `└${RULE}⭓`;
+  const gutter = bold(platform, '│');
+  return [bold(platform, top), ...rows.map((row) => `${gutter} ${row}`), bold(platform, bottom)].join('\n');
+}
 
 function categoryGroups(platform, ctx) {
   const visible = dispatcher.all(platform).filter((cmd) => !cmd.ownerOnly || ctx.isOwner);
@@ -30,81 +52,89 @@ function activeSessionCount() {
   return sessionManager.list().filter((session) => session.connected).length;
 }
 
-function headerLines(ctx, platform) {
-  const lines = [`${tinyCaps(config.botName)}  ·  v${config.version}`];
-  if (platform === 'whatsapp') {
-    lines.push(`${tinyCaps('session')} : ${ctx.sessionId}`);
-    lines.push(`${tinyCaps('mode')} : ${tinyCaps(ctx.settings.mode)}`);
-    lines.push(`${tinyCaps('prefix')} : ${ctx.prefix}`);
+function headerRows(ctx, platform) {
+  const rows = [
+    `👤 ${tinyCaps('user')} : ${plain(platform, ctx.senderName)}`,
+    `👑 ${tinyCaps('owner')} : ${plain(platform, config.ownerName)}`,
+    `📱 ${tinyCaps('platform')} : ${platform === 'telegram' ? 'Telegram' : 'WhatsApp'}`,
+    `⚙️ ${tinyCaps('type')} : Node.js`,
+    `🔑 ${tinyCaps('prefix')} : ${plain(platform, ctx.prefix)}`,
+    `🟢 ${tinyCaps('status')} : ${tinyCaps('active')}`,
+    `📦 ${tinyCaps('version')} : ${config.version}`,
+  ];
+
+  if (platform === 'telegram') {
+    rows.push(`🔗 ${tinyCaps('sessions')} : ${activeSessionCount()}/${config.maxSessions}`);
   } else {
-    lines.push(`${tinyCaps('sessions')} : ${activeSessionCount()}/${config.maxSessions}`);
-    lines.push(`${tinyCaps('owner')} : ${ctx.isOwner ? tinyCaps('you') : tinyCaps(config.ownerName)}`);
+    rows.push(`🔗 ${tinyCaps('session')} : ${plain(platform, ctx.sessionId)}`);
+    rows.push(`🎛️ ${tinyCaps('mode')} : ${tinyCaps(ctx.settings.mode)}`);
   }
-  return lines;
+  return rows;
+}
+
+function footerRows(platform) {
+  // The handle must stay verbatim so it remains a real, tappable @username.
+  const handle = platform === 'telegram' ? escapeHtml(config.ownerTelegram) : config.ownerTelegram;
+  return [`🤖 ${tinyCaps(config.botName)}`, `⚡ ${tinyCaps('powered by')} ${handle}`];
+}
+
+/** Home menu: header card, category index, footer — identical on both platforms. */
+export function menuCard(ctx, platform) {
+  const groups = categoryGroups(platform, ctx);
+  const index = [...groups.entries()].map(
+    ([key, list]) => `${CATEGORIES[key]}  ·  ${bold(platform, list.length)}`,
+  );
+  const usage = `${ctx.prefix}menu ${platform === 'telegram' ? escapeHtml('<category>') : 'media'}`;
+
+  return [
+    card(platform, tinyCaps(config.botName), headerRows(ctx, platform)),
+    '',
+    card(platform, `📂 ${tinyCaps('categories')}`, index),
+    '',
+    card(platform, null, footerRows(platform)),
+    '',
+    `${tinyCaps('open a category')} : ${usage}`,
+  ].join('\n');
+}
+
+/** One category: its commands with descriptions. */
+export function categoryCard(ctx, platform, category) {
+  const key = String(category || '').toLowerCase();
+  const groups = categoryGroups(platform, ctx);
+  const list = groups.get(key);
+
+  if (!list) {
+    return [
+      `❌ ${tinyCaps('no category')} "${plain(platform, category)}".`,
+      `${tinyCaps('open a category')} : ${ctx.prefix}menu`,
+    ].join('\n');
+  }
+
+  const rows = list.map((cmd) => {
+    const name = bold(platform, `${ctx.prefix}${cmd.name}`);
+    return `◈ ${name} – ${plain(platform, cmd.description || '')}`;
+  });
+
+  return [
+    card(platform, CATEGORIES[key], rows),
+    '',
+    `${tinyCaps('home')} : ${ctx.prefix}menu`,
+  ].join('\n');
 }
 
 /** Telegram home menu: photo caption (HTML). */
 export function menuHtml(ctx) {
-  const groups = categoryGroups('telegram', ctx);
-  const inner = [
-    ...headerLines(ctx, 'telegram'),
-    '',
-    tinyCaps('pick a category below'),
-  ].join('\n');
-
-  return [
-    `🤖 <b>${tinyCaps(config.botName)}</b>`,
-    '',
-    quote(box(inner)),
-    '',
-    `<i>${tinyCaps('tap a button, or use')} /menu ${escapeHtml('<category>')}</i>`,
-  ].join('\n');
+  return menuCard(ctx, 'telegram');
 }
 
 /** Telegram category view: only that category's commands. */
 export function categoryHtml(ctx, category) {
-  const key = String(category || '').toLowerCase();
-  const groups = categoryGroups('telegram', ctx);
-  const list = groups.get(key);
-
-  if (!list) {
-    return `${tinyCaps('no category')} "${escapeHtml(category)}".\n${tinyCaps('try')} /menu`;
-  }
-
-  const rows = list.map((cmd) => `/${cmd.name} — ${escapeHtml(cmd.description || '')}`);
-  const inner = [tinyCaps(CATEGORIES[key]), '', ...rows].join('\n');
-
-  return [`${CATEGORIES[key]} <b>${tinyCaps('commands')}</b>`, '', quote(box(inner))].join('\n');
+  return categoryCard(ctx, 'telegram', category);
 }
 
-/** WhatsApp menu: plain text (no HTML), same box style. */
+/** WhatsApp menu: plain text with WhatsApp bold, same cards. */
 export function menuText(ctx, category = null) {
-  const groups = categoryGroups('whatsapp', ctx);
-  const key = category ? String(category).toLowerCase() : null;
-
-  if (key) {
-    const list = groups.get(key);
-    if (!list) return `No category "${category}". Try ${ctx.prefix}menu.`;
-    const rows = list.map((cmd) => `${ctx.prefix}${cmd.name} — ${cmd.description || ''}`);
-    return [
-      `${tinyCaps(config.botName)} · ${tinyCaps(CATEGORIES[key])}`,
-      box([...rows].join('\n'), 12, false),
-    ].join('\n');
-  }
-
-  const sections = [];
-  for (const [name, list] of groups) {
-    const rows = list.map((cmd) => `${ctx.prefix}${cmd.name}`);
-    sections.push(`${tinyCaps(name)}  ·  ${rows.join('  ')}`);
-  }
-
-  return [
-    box(headerLines(ctx, 'whatsapp').join('\n'), 18, false),
-    '',
-    ...sections,
-    '',
-    `${tinyCaps('open a category')} : ${ctx.prefix}menu media`,
-  ].join('\n');
+  return category ? categoryCard(ctx, 'whatsapp', category) : menuCard(ctx, 'whatsapp');
 }
 
 /** Telegram inline keyboard: one button per category, two per row. */
