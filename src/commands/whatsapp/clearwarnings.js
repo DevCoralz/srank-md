@@ -1,4 +1,4 @@
-import { resolveTarget } from '../../services/groups.js';
+import { resolveTarget, guard, displayTarget } from '../../services/groups.js';
 import { store } from '../../core/store.js';
 
 export default {
@@ -9,6 +9,7 @@ export default {
   usage: '.clearwarnings @user',
   groupOnly: true,
   async execute(ctx) {
+    if (!(await guard(ctx))) return;
     const sock = ctx.sock;
     const jid = ctx.chatId;
     const target = resolveTarget(ctx);
@@ -21,7 +22,7 @@ export default {
     store.updateGroup(jid, { warnings });
 
     await sock.sendMessage(jid, {
-      text: `✅ Cleared ${prev} warning(s) for @${target.split('@')[0]}.`,
+      text: `✅ Cleared ${prev} warning(s) for ${displayTarget(target, ctx.sock)}.`,
       mentions: [target],
     });
   },

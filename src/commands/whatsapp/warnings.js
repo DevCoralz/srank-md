@@ -1,4 +1,4 @@
-import { resolveTarget } from '../../services/groups.js';
+import { resolveTarget, guard, displayTarget } from '../../services/groups.js';
 import { store } from '../../core/store.js';
 
 export default {
@@ -8,6 +8,7 @@ export default {
   usage: '.warnings [@user]',
   groupOnly: true,
   async execute(ctx) {
+    if (!(await guard(ctx))) return;
     const sock = ctx.sock;
     const jid = ctx.chatId;
     const target = resolveTarget(ctx) || ctx.message?.key?.participant || ctx.chatId;
@@ -21,7 +22,7 @@ export default {
     else if (count >= 1) emoji = '🟡';
 
     await sock.sendMessage(jid, {
-      text: `${emoji} *Warning Status*\n\nUser: @${target.split('@')[0]}\nWarnings: ${count}/${max}\n${count >= max ? '⚠️ User will be kicked on next violation!' : count === 0 ? '✅ Clean record.' : `⚠️ ${max - count} warning(s) remaining before kick.`}`,
+      text: `${emoji} *Warning Status*\n\nUser: ${displayTarget(target, ctx.sock)}\nWarnings: ${count}/${max}\n${count >= max ? '⚠️ User will be kicked on next violation!' : count === 0 ? '✅ Clean record.' : `⚠️ ${max - count} warning(s) remaining before kick.`}`,
       mentions: [target],
     });
   },

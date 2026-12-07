@@ -1,4 +1,4 @@
-import { resolveTarget } from '../../services/groups.js';
+import { resolveTarget, guard, displayTarget } from '../../services/groups.js';
 import { store } from '../../core/store.js';
 
 export default {
@@ -8,6 +8,7 @@ export default {
   usage: '.warn @user [reason]',
   groupOnly: true,
   async execute(ctx) {
+    if (!(await guard(ctx))) return;
     const sock = ctx.sock;
     const jid = ctx.chatId;
     const target = resolveTarget(ctx);
@@ -25,14 +26,14 @@ export default {
         await sock.groupParticipantsUpdate(jid, [target], 'remove');
         delete settings.warnings[target];
         store.updateGroup(jid, { warnings: settings.warnings });
-        await sock.sendMessage(jid, { text: `⚠️ @${target.split('@')[0]} has been kicked after 3 warnings.`, mentions: [target] });
+        await sock.sendMessage(jid, { text: `⚠️ ${displayTarget(target, ctx.sock)} has been kicked after 3 warnings.`, mentions: [target] });
         return;
       } catch (e) {
       }
     }
 
     await sock.sendMessage(jid, {
-      text: `⚠️ *Warning issued*\n\nUser: @${target.split('@')[0]}\nReason: ${reason}\nWarnings: ${count}/3`,
+      text: `⚠️ *Warning issued*\n\nUser: ${displayTarget(target, ctx.sock)}\nReason: ${reason}\nWarnings: ${count}/3`,
       mentions: [target],
     });
   },
