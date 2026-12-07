@@ -116,7 +116,7 @@ Nobody can take over the control bot:
 - `assets/brand.jpg` is the single brand image: `/start`, `/menu`, `.menu`, `.owner` and `/owner` all send it, on both platforms. Swap the file (or point `MENU_IMAGE` elsewhere) to change it. SVG still works — `sharp` renders vectors to PNG at runtime.
 - Text uses Unicode small caps (`tinyCaps`) and the Azula card frame (`┌───⭓ title ⭓───`, bold `│` gutter, `└───⭓`). Handles such as `@devcoralz` are left verbatim so they stay tappable; the `POWERED_BY` credit is printed as typed.
 - Telegram sends the card as a photo caption with inline category buttons; WhatsApp sends the same card as an ad-reply thumbnail.
-- `.menu` only prints the home card. Each category is opened by its own command (`.downloads`, `.media`, `.admin`, `.tools`, `.general`), and the card index shows the command next to every category. `.categories` lists them all; `.owner` doubles as the owner-category view.
+- `.menu` only prints the home card: header, the category index (label + count) and the footer. Each category is opened by its own command (`.downloads`, `.media`, `.admin`, `.tools`, `.general`); `.categories` lists them all and `.owner` doubles as the owner-category view.
 - WhatsApp category cards also carry two tappable reply buttons (🏠 Menu, 📂 Categories), built with the same `buttonsMessage` payload as Azula's `.topup` Confirm/Cancel message. Tapping a button sends its id, so the ids are plain commands.
 
 ## Configuration
