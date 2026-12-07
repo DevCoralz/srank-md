@@ -95,10 +95,13 @@ export async function handleWhatsAppMessage(runtime, message) {
   const senderNumber = (senderJid || '').split('@')[0].split(':')[0];
 
   const settings = store.settingsFor(runtime.id);
+  const sudoList = Array.isArray(settings.sudo) ? settings.sudo : [];
+  const isSudo = sudoList.includes(senderNumber);
   const isOwner =
     Boolean(message.key.fromMe) ||
     (ownNumber && senderNumber === ownNumber) ||
-    config.whatsapp.owners.includes(senderNumber);
+    config.whatsapp.owners.includes(senderNumber) ||
+    isSudo;
 
   const prefix = settings.prefix;
   const hasPrefix = text.startsWith(prefix);

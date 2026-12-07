@@ -67,6 +67,7 @@ export const store = {
     return {
       prefix: saved.prefix || config.defaultPrefix,
       mode: saved.mode || config.defaultMode,
+      sudo: Array.isArray(saved.sudo) ? saved.sudo : [],
       createdAt: saved.createdAt || null,
     };
   },
