@@ -12,6 +12,12 @@ function extractText(message) {
   if (message.imageMessage?.caption) return message.imageMessage.caption;
   if (message.videoMessage?.caption) return message.videoMessage.caption;
   if (message.documentMessage?.caption) return message.documentMessage.caption;
+  // Tapped reply buttons and list rows arrive with the picked id, not text.
+  if (message.buttonsResponseMessage?.selectedButtonId) return message.buttonsResponseMessage.selectedButtonId;
+  if (message.templateButtonReplyMessage?.selectedId) return message.templateButtonReplyMessage.selectedId;
+  if (message.listResponseMessage?.singleSelectReply?.selectedRowId) {
+    return message.listResponseMessage.singleSelectReply.selectedRowId;
+  }
   return '';
 }
 

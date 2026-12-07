@@ -1,6 +1,6 @@
 import { config } from '../../config/index.js';
 import { sendThumbnailCard } from '../../services/waCard.js';
-import { card } from '../../services/menu.js';
+import { card, categoryRows } from '../../services/menu.js';
 import { tinyCaps } from '../../utils/tinycaps.js';
 
 export default {
@@ -12,12 +12,16 @@ export default {
   async execute(ctx) {
     const owners = config.whatsapp.owners;
     const primary = owners[0];
+    // `owner` has no category command of its own, so `.owner` doubles as the
+    // owner-category listing (mode, prefix, restart) plus the contact card.
+    const commands = categoryRows(ctx, 'whatsapp', 'owner');
     const caption = [
       card('whatsapp', `👑 ${tinyCaps('owner')}`, [
         `👤 ${tinyCaps('name')} : ${config.ownerName}`,
         `💬 ${tinyCaps('telegram')} : ${config.ownerTelegram}`,
         primary ? `📱 ${tinyCaps('whatsapp')} : +${primary}` : `📱 ${tinyCaps('whatsapp')} : ${tinyCaps('this account')}`,
       ]),
+      ...(commands.length ? ['', card('whatsapp', `⚙️ ${tinyCaps('commands')}`, commands)] : []),
       '',
       `⚡ ${tinyCaps('powered by')} ${config.ownerTelegram}`,
     ].join('\n');
