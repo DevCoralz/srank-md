@@ -109,7 +109,7 @@ export function categoryRows(ctx, platform, category) {
 
   return list.map((cmd) => {
     const name = bold(platform, `${ctx.prefix}${cmd.name}`);
-    return `◈ ${name} – ${plain(platform, cmd.description || '')}`;
+    return `◈ ${name}`;
   });
 }
 
