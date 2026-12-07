@@ -81,9 +81,9 @@ function headerRows(ctx, platform) {
 }
 
 function footerRows(platform) {
-  // The handle must stay verbatim so it remains a real, tappable @username.
-  const handle = platform === 'telegram' ? escapeHtml(config.ownerTelegram) : config.ownerTelegram;
-  return [`🤖 ${tinyCaps(config.botName)}`, `⚡ ${tinyCaps('powered by')} ${handle}`];
+  // The brand credit stays verbatim, like handles do.
+  const credit = platform === 'telegram' ? escapeHtml(config.credit) : config.credit;
+  return [`🤖 ${tinyCaps(config.botName)}`, `⚡ ${tinyCaps('powered by')} ${credit}`];
 }
 
 /** One line per category: label, command count and the command that opens it. */
