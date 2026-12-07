@@ -1,5 +1,7 @@
 import { store } from '../../core/store.js';
 
+import { guard } from '../../services/groups.js';
+
 export default {
   name: 'antibot',
   category: 'admin',
@@ -7,6 +9,7 @@ export default {
   usage: '.antibot on|off',
   groupOnly: true,
   async execute(ctx) {
+    if (!(await guard(ctx))) return;
     const args = ctx.args || [];
     const settings = store.groupSettings(ctx.chatId);
     if (!settings.automation) settings.automation = {};

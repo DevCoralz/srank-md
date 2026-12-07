@@ -1,5 +1,7 @@
 import { store } from '../../core/store.js';
 
+import { guard } from '../../services/groups.js';
+
 export default {
   name: 'antipromote',
   category: 'admin',
@@ -7,6 +9,7 @@ export default {
   usage: '.antipromote on [demote|kick] | .antipromote off',
   groupOnly: true,
   async execute(ctx) {
+    if (!(await guard(ctx))) return;
     const args = ctx.args || [];
     const settings = store.groupSettings(ctx.chatId);
     if (!settings.protection) settings.protection = {};

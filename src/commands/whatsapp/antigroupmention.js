@@ -1,5 +1,7 @@
 import { store } from '../../core/store.js';
 
+import { guard } from '../../services/groups.js';
+
 export default {
   name: 'antigroupmention',
   aliases: ['antiall', 'antieveryone'],
@@ -8,6 +10,7 @@ export default {
   usage: '.antigroupmention on|off|1h',
   groupOnly: true,
   async execute(ctx) {
+    if (!(await guard(ctx))) return;
     const args = ctx.args || [];
     const input = (args[0] || '').toLowerCase();
     const settings = store.groupSettings(ctx.chatId);
@@ -46,6 +49,6 @@ export default {
       await ctx.reply(`✅ Antigroupmention activated for ${val}${unit}.`);
       return;
     }
-    await ctx.reply('Usage: .antigroupmention on/off/1h');
+    await ctx.reply('Usage: .antigroupmention on|off|1h');
   },
 };
