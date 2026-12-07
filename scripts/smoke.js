@@ -64,13 +64,29 @@ whatsappCtx.isOwner = false;
 replies.length = 0;
 assert.equal(await dispatcher.execute('whatsapp', whatsappCtx), 'forbidden');
 
-// Menu renders and lists the command names.
+// Menu renders the Azula card and lists the categories.
 whatsappCtx.command = 'menu';
+whatsappCtx.args = [];
 whatsappCtx.isOwner = true;
 replies.length = 0;
 assert.equal(await dispatcher.execute('whatsapp', whatsappCtx), 'ok');
+assert.match(replies.join('\n'), /┌───⭓/);
 assert.match(replies.join('\n'), /\.menu/);
-assert.match(replies.join('\n'), /\.prefix/);
+assert.ok(replies.join('\n').length < 1024, 'WhatsApp menu caption over 1024 characters');
+
+// Category view lists that category's commands only.
+whatsappCtx.args = ['media'];
+replies.length = 0;
+assert.equal(await dispatcher.execute('whatsapp', whatsappCtx), 'ok');
+assert.match(replies.join('\n'), /\.sticker/);
+assert.doesNotMatch(replies.join('\n'), /\.ytmp3/);
+
+// .owner shows the contact card (falls back to text without a socket).
+whatsappCtx.command = 'owner';
+whatsappCtx.args = [];
+replies.length = 0;
+assert.equal(await dispatcher.execute('whatsapp', whatsappCtx), 'ok');
+assert.match(replies.join('\n'), /@devcoralz/);
 
 // Telegram side: connect without arguments prints instructions.
 const telegramReplies = [];
@@ -111,14 +127,17 @@ const htmlCtx = {
   reply: async (text, options = {}) => htmlReplies.push({ text: String(text), options }),
   send: async (text, options = {}) => htmlReplies.push({ text: String(text), options }),
 };
-for (const [command, args] of [['start', []], ['menu', []], ['menu', ['media']], ['help', ['connect']]]) {
+for (const [command, args] of [['start', []], ['menu', []], ['menu', ['media']], ['help', ['connect']], ['owner', []]]) {
   htmlCtx.command = command;
   htmlCtx.args = args;
   assert.equal(await dispatcher.execute('telegram', htmlCtx), 'ok', `${command} failed`);
 }
-assert.equal(htmlReplies.length >= 4, true, 'expected HTML replies from start/menu/help');
+assert.equal(htmlReplies.length >= 5, true, 'expected HTML replies from start/menu/owner/help');
 for (const [index, reply] of htmlReplies.entries()) {
-  if (reply.options?.parse_mode === 'HTML') assertTelegramHtml(`reply ${index}`, reply.text);
+  if (reply.options?.parse_mode === 'HTML') {
+    assertTelegramHtml(`reply ${index}`, reply.text);
+    assert.ok(reply.text.length < 1024, `reply ${index} is too long for a photo caption`);
+  }
 }
 
 // Telegram ownership: a stranger is refused, the configured owner is served.
