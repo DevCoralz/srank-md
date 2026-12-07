@@ -55,13 +55,14 @@ Nobody can take over the control bot:
 
 | Command | What it does |
 |---|---|
-| `.menu [category]` | Branded menu with category index |
+| `.menu` | Branded menu with category index |
+| `.downloads` `.media` `.admin` `.tools` `.general` `.categories` | One category's commands |
 | `.help <cmd>` | Usage and details for one command |
 | `.alive` | Sign-of-life card |
 | `.ping` | Round-trip check |
 | `.id` | Chat / sender / session identifiers |
 | `.uptime` | Process and session uptime |
-| `.owner` | Owner contact card with the brand photo + vCard |
+| `.owner` | Owner contact card with the brand photo + owner commands + vCard |
 | `.ai <question>` | Ask the configured AI model (optional) |
 | `.prefix <char>` | Change this session's prefix (owner) |
 | `.mode self\|public` | Restrict or open up commands (owner) |
@@ -101,7 +102,8 @@ Nobody can take over the control bot:
 | Command | What it does |
 |---|---|
 | `/start` | Welcome card with quick buttons |
-| `/menu [category]` | Photo menu with category buttons |
+| `/menu` | Photo menu with category buttons |
+| `/categories` `/general` `/session` `/tools` | One category's commands |
 | `/owner` | Owner contact card with message buttons |
 | `/help <cmd>` | Usage details |
 | `/connect <number>` | Pair a WhatsApp number, returns a code |
@@ -113,8 +115,9 @@ Nobody can take over the control bot:
 
 - `assets/brand.jpg` is the single brand image: `/start`, `/menu`, `.menu`, `.owner` and `/owner` all send it, on both platforms. Swap the file (or point `MENU_IMAGE` elsewhere) to change it. SVG still works — `sharp` renders vectors to PNG at runtime.
 - Text uses Unicode small caps (`tinyCaps`) and the Azula card frame (`┌───⭓ title ⭓───`, bold `│` gutter, `└───⭓`). Handles such as `@devcoralz` are left verbatim so they stay tappable.
-- Telegram sends the card as a photo caption with inline category buttons; WhatsApp sends the same card as an image caption, with `.menu <category>` to open one category.
-- WhatsApp does not reliably support tappable bot buttons, so categories are opened with a command there.
+- Telegram sends the card as a photo caption with inline category buttons; WhatsApp sends the same card as an ad-reply thumbnail.
+- `.menu` only prints the home card. Each category is opened by its own command (`.downloads`, `.media`, `.admin`, `.tools`, `.general`), and the card index shows the command next to every category. `.categories` lists them all; `.owner` doubles as the owner-category view.
+- WhatsApp category cards also carry two tappable reply buttons (🏠 Menu, 📂 Categories), built with the same `buttonsMessage` payload as Azula's `.topup` Confirm/Cancel message. Tapping a button sends its id, so the ids are plain commands.
 
 ## Configuration
 
@@ -175,8 +178,8 @@ src/handlers/
   whatsappHandler.js     message → context → antilink → dispatcher
   telegramHandler.js     ownership gate, slash commands, button callbacks
   dispatcher.js          registry, owner/group gate, rate limit, execution
-src/commands/whatsapp/   25 commands, one file each
-src/commands/telegram/   9 commands, one file each
+src/commands/whatsapp/   26 commands, one file each
+src/commands/telegram/   10 commands, one file each
 src/services/            menu UI, menu image, media, convert, ytdlp, groups, antilink, AI
 src/utils/               tinycaps/box UI, formatting, phone validation
 scripts/                 check (syntax) + smoke (offline test)
@@ -200,7 +203,7 @@ export default {
 };
 ```
 
-Same shape in `src/commands/telegram/`. Categories come from `src/services/menu.js` (`CATEGORIES`); unknown categories fall back to General.
+Same shape in `src/commands/telegram/`. Categories come from `src/services/menu.js` (`CATEGORIES`); unknown categories fall back to General. A category's command name is its category key, so a new category is reachable as `.<category>` as soon as its commands exist.
 
 Plugins live in `src/plugins/*.js` and receive every WhatsApp text message before command dispatch; see `src/plugins/example.js`.
 
