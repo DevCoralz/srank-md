@@ -9,6 +9,7 @@ const dataDir = path.resolve(process.env.DATA_DIR || './data');
 export const config = {
   botName: process.env.BOT_NAME || 'SRank MD',
   ownerName: process.env.OWNER_NAME || 'Owner',
+  ownerTelegram: process.env.OWNER_TELEGRAM || '@devcoralz',
   version: '1.0.0',
 
   telegram: {
@@ -25,7 +26,7 @@ export const config = {
   defaultPrefix: process.env.COMMAND_PREFIX || '.',
   defaultMode: process.env.DEFAULT_MODE === 'public' ? 'public' : 'self',
   maxSessions: Number(process.env.MAX_SESSIONS || 5),
-  menuImage: process.env.MENU_IMAGE || './assets/menu.svg',
+  menuImage: process.env.MENU_IMAGE || './assets/brand.jpg',
 
   dataDir,
   sessionsDir: path.resolve(process.env.SESSIONS_DIR || path.join(dataDir, 'sessions')),
