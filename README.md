@@ -114,7 +114,7 @@ Nobody can take over the control bot:
 ## Menu and UI
 
 - `assets/brand.jpg` is the single brand image: `/start`, `/menu`, `.menu`, `.owner` and `/owner` all send it, on both platforms. Swap the file (or point `MENU_IMAGE` elsewhere) to change it. SVG still works — `sharp` renders vectors to PNG at runtime.
-- Text uses Unicode small caps (`tinyCaps`) and the Azula card frame (`┌───⭓ title ⭓───`, bold `│` gutter, `└───⭓`). Handles such as `@devcoralz` are left verbatim so they stay tappable.
+- Text uses Unicode small caps (`tinyCaps`) and the Azula card frame (`┌───⭓ title ⭓───`, bold `│` gutter, `└───⭓`). Handles such as `@devcoralz` are left verbatim so they stay tappable; the `POWERED_BY` credit is printed as typed.
 - Telegram sends the card as a photo caption with inline category buttons; WhatsApp sends the same card as an ad-reply thumbnail.
 - `.menu` only prints the home card. Each category is opened by its own command (`.downloads`, `.media`, `.admin`, `.tools`, `.general`), and the card index shows the command next to every category. `.categories` lists them all; `.owner` doubles as the owner-category view.
 - WhatsApp category cards also carry two tappable reply buttons (🏠 Menu, 📂 Categories), built with the same `buttonsMessage` payload as Azula's `.topup` Confirm/Cancel message. Tapping a button sends its id, so the ids are plain commands.
@@ -133,8 +133,9 @@ All settings are environment variables; see `.env.example`:
 | `DEFAULT_MODE` | `self` | `self` or `public` |
 | `MAX_SESSIONS` | `5` | max simultaneously linked numbers |
 | `MENU_IMAGE` | `./assets/brand.jpg` | photo used by menu, start and owner (SVG is rendered at runtime) |
-| `OWNER_NAME` | `Owner` | name printed on owner cards |
+| `OWNER_NAME` | `S. Dev` | name printed on owner cards |
 | `OWNER_TELEGRAM` | `@devcoralz` | Telegram handle shown and linked on owner cards |
+| `POWERED_BY` | `S. Rank Devs` | credit line under every menu, start and owner card |
 | `DATA_DIR` | `./data` | store + session credentials |
 | `OPENAI_API_KEY` | — | enables `.ai`; any OpenAI-compatible endpoint |
 | `OPENAI_BASE_URL` | `https://api.openai.com/v1` | provider base URL |
