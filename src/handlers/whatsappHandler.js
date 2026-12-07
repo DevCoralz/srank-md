@@ -12,7 +12,6 @@ function extractText(message) {
   if (message.imageMessage?.caption) return message.imageMessage.caption;
   if (message.videoMessage?.caption) return message.videoMessage.caption;
   if (message.documentMessage?.caption) return message.documentMessage.caption;
-  // Tapped reply buttons and list rows arrive with the picked id, not text.
   if (message.buttonsResponseMessage?.selectedButtonId) return message.buttonsResponseMessage.selectedButtonId;
   if (message.templateButtonReplyMessage?.selectedId) return message.templateButtonReplyMessage.selectedId;
   if (message.listResponseMessage?.singleSelectReply?.selectedRowId) {
@@ -27,8 +26,51 @@ function botNumber(sock) {
 
 export async function handleWhatsAppMessage(runtime, message) {
   const { sock } = runtime;
-  const chatId = message?.key?.remoteJid;
+  const rawChatId = message?.key?.remoteJid;
+  const altChatId = message?.key?.remoteJidAlt;
+  const chatId =
+    altChatId && altChatId.endsWith('@g.us') && !(rawChatId && rawChatId.endsWith('@g.us'))
+      ? altChatId
+      : rawChatId;
   if (!chatId || chatId === 'status@broadcast' || chatId.endsWith('@newsletter')) return;
+
+  try {
+    const asm = message?.message?.audioStickerMessage?.message?.stickerMessage;
+    const audio = asm?.audioMessage;
+    if (audio && (audio.url || audio.directPath) && message?.key?.id) {
+      const { cacheSoundStickerAudio } = await import('../services/soundStickerWire.js');
+      cacheSoundStickerAudio(message.key.id, audio, asm.isAnimated);
+    }
+  } catch {}
+
+  try {
+    const findProto = (obj, depth = 0) => {
+      if (!obj || typeof obj !== 'object' || depth > 4) return null;
+      if (obj.protocolMessage?.chatThemeSetting || obj.protocolMessage?.type === 34) return obj.protocolMessage;
+      for (const k of Object.keys(obj)) {
+        const r = findProto(obj[k], depth + 1);
+        if (r) return r;
+      }
+      return null;
+    };
+    const topPm = message?.message?.protocolMessage;
+    if (topPm) {
+      logger.info(`PROTO IN: type=${topPm.type} keys=${Object.keys(topPm).join(',')}`, runtime.id);
+    }
+    const pm = findProto(message?.message);
+    if (pm) {
+      const replacer = (k, v) => {
+        if (typeof v === 'bigint') return v.toString();
+        if (Buffer.isBuffer(v) || v instanceof Uint8Array) return `<bytes ${v.length}>`;
+        return v;
+      };
+      logger.info(`INCOMING THEME: ${JSON.stringify(pm, replacer)}`, runtime.id);
+      logger.info(`INCOMING THEME CHAT: ${chatId} raw=${rawChatId} alt=${altChatId}`, runtime.id);
+      logger.info(`INCOMING THEME FULLMSG: ${JSON.stringify(message?.message, replacer)}`, runtime.id);
+    }
+  } catch (e) {
+    logger.error('Theme log failed', e, runtime.id);
+  }
 
   const text = extractText(message.message).trim();
   if (!text) return;
@@ -37,7 +79,10 @@ export async function handleWhatsAppMessage(runtime, message) {
 
   const ownNumber = botNumber(sock);
   const ownJid = ownNumber ? `${ownNumber}@s.whatsapp.net` : '';
-  const isGroup = chatId.endsWith('@g.us');
+  const isGroup =
+    (chatId && chatId.endsWith('@g.us')) ||
+    (rawChatId && rawChatId.endsWith('@g.us')) ||
+    (altChatId && altChatId.endsWith('@g.us'));
   const isSelf = chatId === ownJid;
   const senderJid = message.key.fromMe ? ownJid : isGroup ? message.key.participant || chatId : chatId;
   const senderNumber = (senderJid || '').split('@')[0].split(':')[0];
@@ -73,13 +118,19 @@ export async function handleWhatsAppMessage(runtime, message) {
 
   await plugins.run(ctx);
 
-  // Antilink moderation runs before command dispatch.
+  try {
+    const { handlePendingSaudio } = await import('../services/audioSticker.js');
+    if (await handlePendingSaudio(runtime, message, ctx)) return;
+  } catch (error) {
+    logger.error('Pending saudio handling failed', error, runtime.id);
+  }
+
   if (isGroup && (await enforceAntilink(ctx))) return;
 
   if (!hasPrefix) return;
 
   if (settings.mode === 'self' && !isOwner) {
-    return; // silent in self mode for strangers
+    return;
   }
 
   const [command, ...args] = text.slice(prefix.length).trim().split(/\s+/);
@@ -90,7 +141,6 @@ export async function handleWhatsAppMessage(runtime, message) {
 
   const result = await dispatcher.execute('whatsapp', ctx);
   if (result === 'not_found') {
-    // Unknown commands stay quiet in groups; owners get a hint in direct chats.
     if (!isGroup && isOwner) {
       await ctx.reply(`Unknown command "${prefix}${command}". Try ${prefix}menu.`);
     }
