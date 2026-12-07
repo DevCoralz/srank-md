@@ -29,7 +29,7 @@ export default {
     const html = [
       card('telegram', tinyCaps(config.botName), rows),
       '',
-      `⚡ ${tinyCaps('powered by')} ${escapeHtml(config.ownerTelegram)}`,
+      `⚡ ${tinyCaps('powered by')} ${escapeHtml(config.credit)}`,
       `<i>${tinyCaps('this is a private bot')}</i>`,
     ].join('\n');
 

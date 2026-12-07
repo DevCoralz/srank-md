@@ -8,8 +8,9 @@ const dataDir = path.resolve(process.env.DATA_DIR || './data');
 
 export const config = {
   botName: process.env.BOT_NAME || 'SRank MD',
-  ownerName: process.env.OWNER_NAME || 'Owner',
+  ownerName: process.env.OWNER_NAME || 'S. Dev',
   ownerTelegram: process.env.OWNER_TELEGRAM || '@devcoralz',
+  credit: process.env.POWERED_BY || 'S. Rank Devs',
   version: '1.0.0',
 
   telegram: {

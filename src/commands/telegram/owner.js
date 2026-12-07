@@ -23,7 +23,7 @@ export default {
     const html = [
       card('telegram', `👑 ${tinyCaps('owner')}`, rows),
       '',
-      `⚡ ${tinyCaps('powered by')} ${escapeHtml(config.ownerTelegram)}`,
+      `⚡ ${tinyCaps('powered by')} ${escapeHtml(config.credit)}`,
     ].join('\n');
 
     const buttons = [];

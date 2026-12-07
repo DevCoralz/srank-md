@@ -23,7 +23,7 @@ export default {
       ]),
       ...(commands.length ? ['', card('whatsapp', `⚙️ ${tinyCaps('commands')}`, commands)] : []),
       '',
-      `⚡ ${tinyCaps('powered by')} ${config.ownerTelegram}`,
+      `⚡ ${tinyCaps('powered by')} ${config.credit}`,
     ].join('\n');
 
     // Same thumbnail card as the menu instead of a full photo attachment.
