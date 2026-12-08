@@ -1,7 +1,7 @@
 import TelegramBot from 'node-telegram-bot-api';
 import { config } from '../config/index.js';
 import { logger } from './logger.js';
-import { styleText } from '../utils/tinyCaps.js';
+import { styleText } from '../utils/tinycaps.js';
 import { handleTelegramCallback, handleTelegramMessage } from '../handlers/telegramHandler.js';
 
 export function startTelegramBot() {

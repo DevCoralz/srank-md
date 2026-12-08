@@ -13,7 +13,7 @@ import pino from 'pino';
 import { config } from '../config/index.js';
 import { logger } from './logger.js';
 import { handleWhatsAppMessage } from '../handlers/whatsappHandler.js';
-import { styleText } from '../utils/tinyCaps.js';
+import { styleText } from '../utils/tinycaps.js';
 
 const silent = pino({ level: 'silent' });
 

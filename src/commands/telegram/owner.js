@@ -13,7 +13,7 @@ export default {
   usage: '/owner',
   async execute(ctx) {
     const rows = [
-      `👤 ${tinyCaps('name')} : ${escapeHtml(tinyCaps(config.ownerName))}`,
+      `👤 ${tinyCaps('name')} : ${escapeHtml(config.ownerName)}`,
       `💬 ${tinyCaps('telegram')} : ${escapeHtml(config.ownerTelegram)}`,
     ];
     if (config.whatsapp.owners[0]) {

@@ -13,8 +13,6 @@ async function waitForCode(runtime, timeoutMs = 25_000) {
   return null;
 }
 
-const pretty = (code) => String(code).match(/.{1,4}/g)?.join('-') ?? code;
-
 export default {
   name: 'connect',
   category: 'session',
@@ -67,15 +65,16 @@ export default {
       [
         `🔑 Pairing code for +${phone}`,
         '',
-        `        ${pretty(code)}`,
+        `<code>${code}</code>`,
         '',
         'On the phone:',
         '1. WhatsApp → Settings → Linked devices',
         '2. Link a device → Link with phone number',
-        `3. Enter the code above`,
+        '3. Tap the code above to copy it, then enter it',
         '',
         'The code expires in a few minutes. This chat will not be notified when it succeeds — check /sessions.',
       ].join('\n'),
+      { parse_mode: 'HTML' },
     );
   },
 };

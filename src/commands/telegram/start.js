@@ -20,8 +20,8 @@ export default {
   usage: '/start',
   async execute(ctx) {
     const rows = [
-      `👋 ${tinyCaps('welcome')} ${escapeHtml(tinyCaps(ctx.senderName))}`,
-      `👑 ${tinyCaps('owner')} : ${ctx.isOwner ? tinyCaps('you') : escapeHtml(tinyCaps(config.ownerName))}`,
+      `👋 ${tinyCaps('welcome')} ${escapeHtml(ctx.senderName)}`,
+      `👑 ${tinyCaps('owner')} : ${ctx.isOwner ? tinyCaps('you') : escapeHtml(config.ownerName)}`,
       `📱 ${tinyCaps('platform')} : Telegram`,
       `🔗 ${tinyCaps('link whatsapp')} : /connect ${escapeHtml('<number>')}`,
     ];

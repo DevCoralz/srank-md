@@ -17,9 +17,10 @@ export const CATEGORIES = {
 
 const RULE = '───────────────────';
 
-/** Escapes a dynamic value for Telegram HTML; WhatsApp gets it verbatim. */
+/** Dynamic values are never styled; on Telegram they are only HTML-escaped. */
 function plain(platform, value) {
-  return platform === 'telegram' ? escapeHtml(tinyCaps(value)) : String(value ?? '');
+  const text = String(value ?? '');
+  return platform === 'telegram' ? escapeHtml(text) : text;
 }
 
 function bold(platform, text) {
@@ -68,14 +69,14 @@ function headerRows(ctx, platform) {
     `⚙️ ${tinyCaps('type')} : Node.js`,
     `🔑 ${tinyCaps('prefix')} : ${plain(platform, ctx.prefix)}`,
     `🟢 ${tinyCaps('status')} : ${tinyCaps('active')}`,
-    `📦 ${tinyCaps('version')} : ${config.version}`,
+    `📦 ${tinyCaps('version')} : ${plain(platform, config.version)}`,
   ];
 
   if (platform === 'telegram') {
     rows.push(`🔗 ${tinyCaps('sessions')} : ${activeSessionCount()}/${config.maxSessions}`);
   } else {
     rows.push(`🔗 ${tinyCaps('session')} : ${plain(platform, ctx.sessionId)}`);
-    rows.push(`🎛️ ${tinyCaps('mode')} : ${tinyCaps(ctx.settings.mode)}`);
+    rows.push(`🎛️ ${tinyCaps('mode')} : ${plain(platform, ctx.settings.mode)}`);
   }
   return rows;
 }
