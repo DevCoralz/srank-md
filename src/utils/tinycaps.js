@@ -36,6 +36,11 @@ const SMALL_CAPS = {
   s: 'ꜱ', t: 'ᴛ', u: 'ᴜ', v: 'ᴠ', w: 'ᴡ', x: 'x', y: 'ʏ', z: 'ᴢ',
 };
 
+/** Converts every letter to small caps, markup included. */
+export function toTinyCaps(text) {
+  return String(text ?? '').replace(/[a-zA-Z]/g, (char) => SMALL_CAPS[char.toLowerCase()] ?? char);
+}
+
 /**
  * Converts letters to small caps. HTML tags are left untouched so the result
  * still works with Telegram's HTML parse mode.
@@ -55,12 +60,27 @@ export function tinyCaps(text) {
   return out;
 }
 
+// Tokens that must survive styling byte-for-byte: links, code blocks and any
+// inline HTML. Values inside them (pairing codes, ids) stay copyable as-is.
+const PROTECTED =
+  /https?:\/\/\S+|<code\b[^>]*>[\s\S]*?<\/code>|<pre\b[^>]*>[\s\S]*?<\/pre>|`[^`]*`|<[^>]+>/gi;
+
 /**
- * Global tiny-caps styling applied to all outgoing messages. Idempotent: text
- * that is already small-capped passes through unchanged.
+ * Global tiny-caps styling applied to all outgoing messages. Content of
+ * <code>, <pre>, backticks and URLs is never transformed.
  */
 export function styleText(text) {
-  return tinyCaps(text);
+  if (typeof text !== 'string') return text;
+
+  let out = '';
+  let last = 0;
+  PROTECTED.lastIndex = 0;
+  for (let match = PROTECTED.exec(text); match; match = PROTECTED.exec(text)) {
+    out += toTinyCaps(text.slice(last, match.index));
+    out += match[0];
+    last = match.index + match[0].length;
+  }
+  return out + toTinyCaps(text.slice(last));
 }
 
 /** Telegram quote block — the bot's card style. */
@@ -83,3 +103,5 @@ export function escapeHtml(value) {
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;');
 }
+
+export default { toTinyCaps, tinyCaps, styleText, quote, box, escapeHtml, blackletter };
